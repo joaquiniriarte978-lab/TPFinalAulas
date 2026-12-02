@@ -19,7 +19,7 @@ public class Materia {
 
     @NotBlank(message = "El nombre no puede estar vacío")
     @Size(max = 20, message = "El nombre debe tener un máximo de 20 caracteres")
-    @Column(nullable=false)
+    @Column(nullable = false, unique = true)
     private String nombre;
 
     @Column(name = "requiere_laboratorio")

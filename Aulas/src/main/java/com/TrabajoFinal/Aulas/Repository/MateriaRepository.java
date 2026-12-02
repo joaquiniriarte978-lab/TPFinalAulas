@@ -10,4 +10,8 @@ import java.util.List;
 public interface MateriaRepository extends JpaRepository<Materia,Integer> {
 
     List<Materia> findMateriaByrequiereLaboratorio(boolean requiere_laboratorio);
+
+    boolean existsByNombreIgnoreCase(String nombre);
+
+    boolean existsByNombreIgnoreCaseAndIdNot(String nombre, Integer id);
 }

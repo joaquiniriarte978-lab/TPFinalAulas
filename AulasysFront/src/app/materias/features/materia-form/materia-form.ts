@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormField, FormRoot, form, maxLength, validate } from '@angular/forms/signals';
 import { MateriaClient } from '../../data-access/materia-client';
@@ -6,6 +7,14 @@ import { ROUTE_COMMANDS } from '../../../app.route.segments';
 import { FieldError } from '../../../shared/field-error/field-error';
 import { NotificationService } from '../../../shared/notification.service';
 import { mensajeError } from '../../../shared/error-message';
+
+function normalizarNombre(nombre: string): string {
+  return nombre
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
 
 @Component({
   imports: [FormRoot, FormField, FieldError],
@@ -18,6 +27,8 @@ export default class MateriaForm implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly notificationService = inject(NotificationService);
+
+  private readonly materias = toSignal(this.client.getAllMaterias(), { initialValue: [] });
 
   protected readonly id = this.route.snapshot.paramMap.get('id');
   protected readonly error = signal('');
@@ -35,6 +46,17 @@ export default class MateriaForm implements OnInit {
         value().trim() ? undefined : { kind: 'required', message: 'Completá este campo.' },
       );
       maxLength(path.nombre, 20, { message: 'Máximo 20 caracteres.' });
+      validate(path.nombre, ({ value }) => {
+        const ingresado = normalizarNombre(value());
+        if (!ingresado) return undefined;
+        const idActual = this.id ? Number(this.id) : null;
+        const existe = this.materias().some(
+          (m) => m.id !== idActual && normalizarNombre(m.nombre) === ingresado,
+        );
+        return existe
+          ? { kind: 'duplicado', message: 'Ya existe una materia con ese nombre.' }
+          : undefined;
+      });
     },
     {
       submission: {
