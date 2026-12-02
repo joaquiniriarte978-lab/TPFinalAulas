@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.TrabajoFinal.Aulas.Controller.ClasesController;
+import com.TrabajoFinal.Aulas.Dtos.avisoDTO.AvisoEdicionDTO;
 import com.TrabajoFinal.Aulas.Dtos.avisoDTO.AvisoRequestDTO;
 import com.TrabajoFinal.Aulas.Dtos.comisionDTO.*;
 import com.TrabajoFinal.Aulas.Dtos.reservaDTO.ReservaRequestDTO;
@@ -528,11 +529,12 @@ class ReservaServiceTest {
         d.setId_aula(destino.getId());
         d.setMensaje("El proyector no enciende.");
         var aviso = avisoService.guardarAviso(d, "ana@test.com");
+        var edicion = new AvisoEdicionDTO();
+        edicion.setMensaje("El proyector sigue sin encender.");
         assertThrows(
                 AccessDeniedException.class,
-                () -> avisoService.modificarAvisoProfesor(aviso.getId(), d, "luis@test.com"));
-        d.setMensaje("El proyector sigue sin encender.");
-        var editado = avisoService.modificarAvisoProfesor(aviso.getId(), d, "ana@test.com");
+                () -> avisoService.modificarAvisoProfesor(aviso.getId(), edicion, "luis@test.com"));
+        var editado = avisoService.modificarAvisoProfesor(aviso.getId(), edicion, "ana@test.com");
         assertEquals(aviso.getFecha(), editado.getFecha());
         assertEquals(Estado.PENDIENTE, editado.getEstado());
         assertEquals(profesor.getUsuario().getId(), editado.getUsuario().getId());

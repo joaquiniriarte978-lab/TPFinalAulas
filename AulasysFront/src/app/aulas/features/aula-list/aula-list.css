@@ -7,6 +7,11 @@
   min-width: 0;
 }
 
+.avisos-aula {
+  margin-left: 8px;
+  white-space: nowrap;
+}
+
 .equipment {
   color: #475569;
   max-width: 280px;

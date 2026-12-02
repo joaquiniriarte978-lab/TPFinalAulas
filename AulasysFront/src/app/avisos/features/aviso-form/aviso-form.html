@@ -1,32 +1,92 @@
 <div class="page-heading">
   <div>
     <h1>{{ id ? 'Editar aviso' : 'Nuevo aviso' }}</h1>
-    <p>Podés reportar aulas con clase fija asignada o donde ya terminó una reserva tuya.</p>
+    <p>
+      {{
+        id
+          ? 'Podés corregir el mensaje mientras el aviso siga pendiente.'
+          : 'Podés reportar aulas con clase fija asignada o donde ya terminó una reserva tuya.'
+      }}
+    </p>
   </div>
   <button class="button secondary" type="button" (click)="cancelar()">Volver al listado</button>
 </div>
 
-<section class="panel form-panel">
-  @if (error()) {
-    <div class="alert" role="alert">{{ error() }}</div>
-  }
-  <form [formRoot]="avisoForm">
-    <label for="aviso-aula">Aula</label>
-    <select id="aviso-aula" [formField]="avisoForm.id_aula">
-      <option value="">Seleccioná un aula</option>
-      @for (a of aulas(); track a.id) {
-        <option [value]="a.id">{{ a.nombre }}</option>
+<form class="aviso-form" [formRoot]="avisoForm">
+  @if (id) {
+    <!-- Edición: el aula y la mesa quedan como se reportaron -->
+    <section class="panel form-panel">
+      @if (avisoOriginal(); as a) {
+        <dl class="details">
+          <dt>Aula</dt>
+          <dd>{{ a.aulaNombre }}</dd>
+          <dt>Ubicación</dt>
+          <dd>
+            {{ a.numeroMesa ? 'Mesa ' + a.numeroMesa : 'Problema general del aula' }}
+            @if (a.elementoAfectado) {
+              · {{ elementos[a.elementoAfectado] }}
+            }
+          </dd>
+        </dl>
+        <small class="field-hint">
+          El aula y la mesa no se pueden cambiar. Si te equivocaste, creá un aviso nuevo.
+        </small>
       }
-    </select>
-    <app-field-error [field]="avisoForm.id_aula" />
+    </section>
+  } @else {
+    <!-- Paso 1: aula -->
+    <section class="panel form-panel">
+      <label for="aviso-aula">Aula</label>
+      <select id="aviso-aula" [formField]="avisoForm.id_aula" (change)="cambiarAula()">
+        <option value="">Seleccioná un aula</option>
+        @for (a of aulas(); track a.id) {
+          <option [value]="a.id">{{ a.nombre }}</option>
+        }
+      </select>
+      <app-field-error [field]="avisoForm.id_aula" />
+    </section>
+
+    <!-- Paso 2: mesa afectada en el mapa (opcional) -->
+    @if (idAulaElegida(); as idAula) {
+      <app-mapa-mesas [idAula]="idAula" modo="reporte" [(mesaSeleccionada)]="mesa" />
+    }
+  }
+
+  <!-- Paso 3: descripción del problema -->
+  <section class="panel form-panel">
+    @if (!id) {
+      <p class="ubicacion"><strong>Ubicación:</strong> {{ ubicacion() }}</p>
+
+      @if (mesa()?.tieneComputadora) {
+        <label for="aviso-elemento">¿Qué tiene el problema?</label>
+        <select
+          #elementoSelect
+          id="aviso-elemento"
+          [value]="elemento()"
+          (change)="elemento.set($any(elementoSelect.value))"
+        >
+          <option value="MESA">{{ elementos.MESA }}</option>
+          <option value="COMPUTADORA">{{ elementos.COMPUTADORA }}</option>
+        </select>
+      }
+    }
 
     <label for="aviso-mensaje">Mensaje</label>
-    <textarea id="aviso-mensaje" [formField]="avisoForm.mensaje" rows="4"></textarea>
+    <textarea
+      id="aviso-mensaje"
+      [formField]="avisoForm.mensaje"
+      rows="4"
+      placeholder="Ej. La PC no enciende, la silla está rota…"
+    ></textarea>
     <app-field-error [field]="avisoForm.mensaje" />
+
+    @if (error()) {
+      <div class="alert" role="alert">{{ error() }}</div>
+    }
 
     <div class="dialog-actions">
       <button type="button" class="button secondary" (click)="cancelar()">Cancelar</button>
       <button class="button primary" type="submit" [disabled]="submitting()">Guardar</button>
     </div>
-  </form>
-</section>
+  </section>
+</form>

@@ -30,15 +30,18 @@ public class AvisoController {
         return v.getUsuario().getEmail().equals(a.getName());
     }
 
+    // idAula (opcional) lo usa el mapa de mesas para traer solo los avisos de esa aula.
     @GetMapping
     public List<AvisoResponseDTO> listar(
             @RequestParam(required = false) Estado estado,
             @RequestParam(defaultValue = "false") boolean propios,
+            @RequestParam(required = false) Integer idAula,
             Authentication a) {
         return service.listarAvisos().stream()
                 .filter(v -> admin(a) || propio(v, a) || v.getEstado() == Estado.PENDIENTE)
                 .filter(v -> !propios || propio(v, a))
                 .filter(v -> estado == null || v.getEstado() == estado)
+                .filter(v -> idAula == null || v.getAula().getId().equals(idAula))
                 .map(v -> service.dto(v, a.getName()))
                 .toList();
     }
@@ -65,7 +68,7 @@ public class AvisoController {
 
     @PutMapping("/{id}")
     public AvisoResponseDTO editar(
-            @PathVariable Integer id, @Valid @RequestBody AvisoRequestDTO dto, Authentication a) {
+            @PathVariable Integer id, @Valid @RequestBody AvisoEdicionDTO dto, Authentication a) {
         return service.dto(service.modificarAvisoProfesor(id, dto, a.getName()), a.getName());
     }
 

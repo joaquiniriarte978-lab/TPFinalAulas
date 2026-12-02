@@ -1,0 +1,162 @@
+<div class="page-heading">
+  <div>
+    <h1>Mesas de {{ aula()?.nombre ?? 'el aula' }}</h1>
+    <p>
+      {{
+        modo() === 'mesas'
+          ? 'Hacé clic en una celda para agregar o quitar una mesa. El frente del aula está arriba.'
+          : 'Hacé clic en una mesa para ponerle o sacarle la computadora.'
+      }}
+    </p>
+  </div>
+  <button class="button secondary" type="button" (click)="volver()">Volver a aulas</button>
+</div>
+
+@if (error()) {
+  <div class="alert" role="alert">{{ error() }}</div>
+}
+
+@if (loading()) {
+  <div class="empty-state" role="status">
+    <p>Cargando mesas…</p>
+  </div>
+} @else {
+  <section class="panel" aria-label="Editor de mesas">
+    <!-- Solo en laboratorios: elegir si el clic edita mesas o computadoras -->
+    @if (esLaboratorio()) {
+      <div class="modo-edicion" role="group" aria-label="Qué querés editar">
+        <button
+          type="button"
+          class="button"
+          [class.primary]="modo() === 'mesas'"
+          [class.subtle]="modo() !== 'mesas'"
+          [attr.aria-pressed]="modo() === 'mesas'"
+          (click)="modo.set('mesas')"
+        >
+          Mesas
+        </button>
+        <button
+          type="button"
+          class="button"
+          [class.primary]="modo() === 'computadoras'"
+          [class.subtle]="modo() !== 'computadoras'"
+          [attr.aria-pressed]="modo() === 'computadoras'"
+          (click)="modo.set('computadoras')"
+        >
+          🖥 Computadoras
+        </button>
+      </div>
+    }
+
+    <div class="editor-toolbar">
+      @if (modo() === 'mesas') {
+        <div class="toolbar-group">
+          <span>Filas <strong>{{ filas() }}</strong></span>
+          <button
+            class="button subtle"
+            type="button"
+            aria-label="Quitar la última fila"
+            [disabled]="filas() <= 1"
+            (click)="quitarFila()"
+          >
+            −
+          </button>
+          <button
+            class="button subtle"
+            type="button"
+            aria-label="Agregar una fila"
+            [disabled]="filas() >= maxFilas"
+            (click)="agregarFila()"
+          >
+            ＋
+          </button>
+        </div>
+
+        <div class="toolbar-group">
+          <span>Columnas <strong>{{ columnas() }}</strong></span>
+          <button
+            class="button subtle"
+            type="button"
+            aria-label="Quitar la última columna"
+            [disabled]="columnas() <= 1"
+            (click)="quitarColumna()"
+          >
+            −
+          </button>
+          <button
+            class="button subtle"
+            type="button"
+            aria-label="Agregar una columna"
+            [disabled]="columnas() >= maxColumnas"
+            (click)="agregarColumna()"
+          >
+            ＋
+          </button>
+        </div>
+
+        <div class="toolbar-group">
+          <button class="button subtle" type="button" (click)="completarGrilla()">
+            Completar grilla
+          </button>
+          <button class="button subtle" type="button" (click)="vaciarGrilla()">Vaciar</button>
+        </div>
+      } @else {
+        <div class="toolbar-group">
+          <button class="button subtle" type="button" (click)="computadoraEnTodas(true)">
+            Computadora en todas
+          </button>
+          <button class="button subtle" type="button" (click)="computadoraEnTodas(false)">
+            Sacar todas
+          </button>
+        </div>
+      }
+    </div>
+
+    <div class="frente-aula">Frente del aula · pizarrón</div>
+    <div
+      class="mapa-grilla"
+      [class.modo-computadoras]="modo() === 'computadoras'"
+      [style.grid-template-columns]="'repeat(' + columnas() + ', minmax(0, 88px))'"
+    >
+      @for (fila of indicesFilas(); track fila) {
+        @for (columna of indicesColumnas(); track columna) {
+          @let mesa = mesaEn(fila, columna);
+          <button
+            type="button"
+            class="celda"
+            [class.mesa]="mesa"
+            [class.con-aviso]="tieneAvisos(fila, columna)"
+            [attr.aria-pressed]="modo() === 'mesas' ? !!mesa : !!mesa?.tieneComputadora"
+            [attr.aria-label]="etiquetaCelda(fila, columna)"
+            [title]="etiquetaCelda(fila, columna)"
+            (click)="alClickearCelda(fila, columna)"
+          >
+            @if (mesa) {
+              {{ numeroDe(fila, columna) }}
+              @if (mesa.tieneComputadora) {
+                <span class="icono-pc" aria-hidden="true">🖥</span>
+              }
+            }
+          </button>
+        }
+      }
+    </div>
+
+    <p class="editor-resumen muted">
+      {{ diseno().length }} {{ diseno().length === 1 ? 'mesa' : 'mesas' }}
+      @if (esLaboratorio()) {
+        · {{ cantidadConComputadora() }} con computadora
+      }
+      @if (aula(); as a) {
+        · capacidad del aula: {{ a.capacidad }} personas
+      }
+    </p>
+
+    <div class="dialog-actions">
+      <button class="button secondary" type="button" (click)="volver()">Cancelar</button>
+      <button class="button primary" type="button" [disabled]="saving()" (click)="guardar()">
+        {{ saving() ? 'Guardando…' : 'Guardar diseño' }}
+      </button>
+    </div>
+  </section>
+}

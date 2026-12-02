@@ -95,7 +95,7 @@
             <th scope="col">Tipo</th>
             <th scope="col">Capacidad</th>
             <th scope="col">Equipamiento</th>
-            @if (auth.isAdmin()) {
+            @if (puedeVerMapa()) {
               <th scope="col" class="align-right">Acciones</th>
             }
           </tr>
@@ -108,6 +108,11 @@
               </td>
               <td data-label="Nombre">
                 <strong>{{ aula.nombre }}</strong>
+                @if (avisosAbiertosDe(aula); as cantidad) {
+                  <span class="badge alerta avisos-aula">
+                    {{ cantidad }} {{ cantidad === 1 ? 'aviso' : 'avisos' }}
+                  </span>
+                }
               </td>
               <td data-label="Tipo">
                 <span class="badge" [class.lab]="aula.tipo !== 'AULA'">{{ label(aula.tipo) }}</span>
@@ -116,23 +121,39 @@
               <td data-label="Equipamiento" class="equipment">
                 {{ aula.equipamiento || 'Sin equipamiento indicado' }}
               </td>
-              @if (auth.isAdmin()) {
+              @if (puedeVerMapa()) {
                 <td data-label="Acciones">
                   <div class="row-actions">
                     <button
                       class="button subtle"
-                      [attr.aria-label]="'Editar ' + aula.nombre"
-                      (click)="irAEditar(aula)"
+                      [attr.aria-label]="'Ver mapa de ' + aula.nombre"
+                      (click)="irAlMapa(aula)"
                     >
-                      Editar
+                      Mapa
                     </button>
-                    <button
-                      class="button text-danger"
-                      [attr.aria-label]="'Eliminar ' + aula.nombre"
-                      (click)="eliminar(aula)"
-                    >
-                      Eliminar
-                    </button>
+                    @if (auth.isAdmin()) {
+                      <button
+                        class="button subtle"
+                        [attr.aria-label]="'Editar mesas de ' + aula.nombre"
+                        (click)="irAlEditorDeMesas(aula)"
+                      >
+                        Mesas
+                      </button>
+                      <button
+                        class="button subtle"
+                        [attr.aria-label]="'Editar ' + aula.nombre"
+                        (click)="irAEditar(aula)"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        class="button text-danger"
+                        [attr.aria-label]="'Eliminar ' + aula.nombre"
+                        (click)="eliminar(aula)"
+                      >
+                        Eliminar
+                      </button>
+                    }
                   </div>
                 </td>
               }

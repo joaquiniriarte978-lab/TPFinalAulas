@@ -1,0 +1,26 @@
+<div class="page-heading">
+  <div>
+    <h1>Mapa de {{ aula()?.nombre ?? 'el aula' }}</h1>
+    <p>
+      {{
+        auth.isAdmin()
+          ? 'Las mesas en rojo tienen avisos sin resolver. Seleccioná una para gestionarlos.'
+          : 'Consultá las mesas y sus avisos. Para reportar un problema usá el apartado Avisos.'
+      }}
+    </p>
+  </div>
+  <div class="heading-actions">
+    @if (auth.isAdmin()) {
+      <button class="button secondary" type="button" (click)="irAlEditor()">Editar mesas</button>
+    } @else {
+      <button class="button primary" type="button" (click)="irAAvisos()">Reportar un problema</button>
+    }
+    <button class="button secondary" type="button" (click)="volver()">Volver a aulas</button>
+  </div>
+</div>
+
+@if (error()) {
+  <div class="alert" role="alert">{{ error() }}</div>
+}
+
+<app-mapa-mesas [idAula]="idAula" modo="consulta" />

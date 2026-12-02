@@ -8,6 +8,11 @@ export interface Aula {
   equipamiento: string | null;
 }
 export type AulaInput = Omit<Aula, 'id'>;
+
+/** HU-31: solo los laboratorios pueden tener computadoras en sus mesas. */
+export function admiteComputadoras(tipo: TipoAula) {
+  return tipo === 'LABORATORIO';
+}
 export const TIPOS_AULA: { value: TipoAula; label: string }[] = [
   { value: 'AULA', label: 'Aula' },
   { value: 'LABORATORIO', label: 'Laboratorio' },

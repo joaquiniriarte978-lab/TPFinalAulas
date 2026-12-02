@@ -1,0 +1,143 @@
+@if (error()) {
+  <div class="alert" role="alert">{{ error() }}</div>
+}
+
+@if (loading() && !mesas().length) {
+  <div class="empty-state" role="status">
+    <p>Cargando mapa…</p>
+  </div>
+} @else if (!mesas().length) {
+  <section class="panel empty-state">
+    <h3>Esta aula todavía no tiene mesas cargadas</h3>
+    <p>
+      {{
+        modo() === 'reporte'
+          ? 'El aviso se va a registrar como un problema general del aula.'
+          : 'Un administrador tiene que diseñar la distribución de mesas.'
+      }}
+    </p>
+  </section>
+} @else {
+  <div class="mapa-layout">
+    <!-- Mapa: cada mesa es un botón; las celdas vacías son pasillos -->
+    <section class="panel" aria-label="Mapa de mesas">
+      <ul class="leyenda">
+        <li><span class="muestra celda mesa" aria-hidden="true"></span> Sin avisos</li>
+        <li>
+          <span class="muestra celda mesa con-aviso" aria-hidden="true"></span> Con avisos abiertos
+        </li>
+        <li>
+          <span class="muestra celda mesa seleccionada" aria-hidden="true"></span> Seleccionada
+        </li>
+        @if (hayComputadoras()) {
+          <li><span class="icono-pc" aria-hidden="true">🖥</span> Con computadora</li>
+        }
+      </ul>
+
+      <div class="frente-aula">Frente del aula · pizarrón</div>
+      <div
+        class="mapa-grilla"
+        [style.grid-template-columns]="'repeat(' + indicesColumnas().length + ', minmax(0, 88px))'"
+      >
+        @for (fila of indicesFilas(); track fila) {
+          @for (columna of indicesColumnas(); track columna) {
+            @let mesa = mesaEn(fila, columna);
+            @if (mesa) {
+              <button
+                type="button"
+                class="celda mesa"
+                [class.con-aviso]="mesa.avisosAbiertos > 0"
+                [class.seleccionada]="mesa.id === mesaActual()?.id"
+                [attr.aria-pressed]="mesa.id === mesaActual()?.id"
+                [attr.aria-label]="etiquetaMesa(mesa)"
+                [title]="etiquetaMesa(mesa)"
+                (click)="seleccionarMesa(mesa)"
+              >
+                {{ mesa.numero }}
+                @if (mesa.tieneComputadora) {
+                  <span class="icono-pc" aria-hidden="true">🖥</span>
+                }
+                @if (mesa.avisosAbiertos > 0) {
+                  <span class="contador-avisos" aria-hidden="true">{{ mesa.avisosAbiertos }}</span>
+                }
+              </button>
+            } @else {
+              <span class="celda vacia" aria-hidden="true"></span>
+            }
+          }
+        }
+      </div>
+    </section>
+
+    <!-- Panel lateral: la mesa elegida o el resumen del aula -->
+    <aside class="panel detalle" aria-live="polite">
+      @if (mesaActual(); as mesa) {
+        <div class="detalle-encabezado">
+          <div>
+            <h2>Mesa {{ mesa.numero }}</h2>
+            @if (mesa.tieneComputadora) {
+              <small class="muted">🖥 Con computadora</small>
+            }
+          </div>
+          <button class="button subtle" type="button" (click)="seleccionarMesa(null)">
+            {{ modo() === 'reporte' ? 'Es un problema general' : 'Ver todas' }}
+          </button>
+        </div>
+
+        <h3>Avisos de la mesa</h3>
+        <ul class="lista-avisos">
+          @for (aviso of avisosDeLaMesa(); track aviso.id) {
+            <li [class.resuelto]="aviso.estado === 'RESUELTO'">
+              <div class="aviso-encabezado">
+                <span [class]="'badge estado-' + aviso.estado">{{ estados[aviso.estado] }}</span>
+                @if (aviso.elementoAfectado) {
+                  <small class="muted">{{ elementos[aviso.elementoAfectado] }}</small>
+                }
+              </div>
+              <p>{{ aviso.mensaje }}</p>
+              <small class="muted">{{ aviso.fecha }} · {{ aviso.autorNombre }}</small>
+              @if (puedeGestionar() && siguienteEstado(aviso.estado); as destino) {
+                <button class="button subtle" type="button" (click)="avanzarEstado(aviso)">
+                  {{ etiquetaSiguienteEstado[destino] }}
+                </button>
+              }
+            </li>
+          } @empty {
+            <li class="sin-avisos">Esta mesa no tiene avisos.</li>
+          }
+        </ul>
+      } @else if (modo() === 'reporte') {
+        <h2>¿Qué mesa tiene el problema?</h2>
+        <p class="ayuda">
+          Tocá la mesa afectada en el mapa. Si el problema es de toda el aula (luz, aire,
+          proyector), no elijas ninguna.
+        </p>
+      } @else {
+        <h2>Avisos abiertos</h2>
+        <ul class="lista-avisos">
+          @for (aviso of avisosAbiertos(); track aviso.id) {
+            <li>
+              <div class="aviso-encabezado">
+                <strong>{{ aviso.numeroMesa ? 'Mesa ' + aviso.numeroMesa : 'General del aula' }}</strong>
+                <span [class]="'badge estado-' + aviso.estado">{{ estados[aviso.estado] }}</span>
+              </div>
+              <p>{{ aviso.mensaje }}</p>
+              @if (aviso.idMesa) {
+                <button
+                  class="button subtle"
+                  type="button"
+                  (click)="seleccionarMesaPorId(aviso.idMesa)"
+                >
+                  Ver mesa
+                </button>
+              }
+            </li>
+          } @empty {
+            <li class="sin-avisos">No hay avisos abiertos en esta aula.</li>
+          }
+        </ul>
+        <p class="muted ayuda">Seleccioná una mesa del mapa para ver su historial.</p>
+      }
+    </aside>
+  </div>
+}

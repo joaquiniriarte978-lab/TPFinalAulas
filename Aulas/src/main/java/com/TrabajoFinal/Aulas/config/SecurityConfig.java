@@ -102,6 +102,14 @@ public class SecurityConfig {
                                                 HttpMethod.GET,
                                                 "/api/reservas/materia/{id_materia}")
                                         .hasAnyRole("ADMIN", "PROFESOR", "ALUMNO")
+                                        // HU-31: mapa de mesas del aula
+                                        // (los problemas de las mesas se reportan como avisos)
+                                        .requestMatchers(
+                                                HttpMethod.GET, "/api/aulas/{id_aula}/mesas")
+                                        .hasAnyRole("ADMIN", "PROFESOR")
+                                        .requestMatchers(
+                                                HttpMethod.PUT, "/api/aulas/{id_aula}/mesas")
+                                        .hasRole("ADMIN")
                                         .requestMatchers("/swagger-ui/**")
                                         .permitAll()
                                         .requestMatchers("/v3/api-docs/**")

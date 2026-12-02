@@ -4,22 +4,11 @@
   overflow-wrap: anywhere;
 }
 
-.estado-PENDIENTE {
-  background: #fef3c7;
-  border-color: #fcd34d;
-  color: #92400e;
-}
+/* Los colores de los estados (.badge.estado-*) están en styles.css: también los usa el mapa */
 
-.estado-EN_REVISION {
-  background: #dbeafe;
-  border-color: #93c5fd;
-  color: #1e40af;
-}
-
-.estado-RESUELTO {
-  background: #dcfce7;
-  border-color: #86efac;
-  color: #166534;
+.mesa-aviso {
+  display: block;
+  font-size: 0.75rem;
 }
 
 .updated {

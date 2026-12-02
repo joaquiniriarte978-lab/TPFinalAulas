@@ -1,1 +1,12 @@
 /* Estilos compartidos en styles.css */
+
+/* Los pasos del formulario (aula, mapa y mensaje) van uno debajo del otro */
+.aviso-form {
+  display: grid;
+  gap: 16px;
+}
+
+.ubicacion {
+  font-size: 0.9rem;
+  color: var(--clr-text);
+}
