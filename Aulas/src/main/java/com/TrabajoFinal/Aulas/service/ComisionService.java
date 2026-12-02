@@ -22,6 +22,7 @@ public class ComisionService {
     private final ClaseFijaRepository clases;
     private final ReservaRepository reservas;
     private final ClaseFijaLiberadaRepository liberaciones;
+    private final ClaseFavoritaRepository favoritas;
     private final AgendaRules agenda;
 
     public List<Comision> listar() {
@@ -126,6 +127,7 @@ public class ComisionService {
             clases.delete(clase);
         }
         reservas.deleteAll(reservasDeComision);
+        favoritas.deleteByComisionId(id);
         comisiones.delete(c);
     }
 

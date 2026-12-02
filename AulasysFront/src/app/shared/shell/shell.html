@@ -39,14 +39,14 @@
         ariaCurrentWhenActive="page"
         >Mi perfil</a
       >
+      <a
+        class="nav-item"
+        [routerLink]="commands.comisiones"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        >{{ auth.user()?.rol === 'PROFESOR' ? 'Mis comisiones' : 'Comisiones' }}</a
+      >
       @if (auth.user()?.rol !== 'ALUMNO') {
-        <a
-          class="nav-item"
-          [routerLink]="commands.comisiones"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          >{{ auth.isAdmin() ? 'Comisiones' : 'Mis comisiones' }}</a
-        >
         <a
           class="nav-item"
           [routerLink]="commands.reservas"

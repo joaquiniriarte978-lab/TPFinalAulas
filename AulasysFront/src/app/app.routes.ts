@@ -37,7 +37,6 @@
         },
         {
           path: ROUTE_SEGMENTS.comisiones,
-          canActivate: [roleGuard('ADMIN', 'PROFESOR')],
           loadChildren: () => import('./comisiones/comision.routes'),
         },
         {

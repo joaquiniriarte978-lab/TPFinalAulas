@@ -1,6 +1,8 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { ComisionClient } from '../../data-access/comision-client';
+import { ClaseClient } from '../../../clases/data-access/clase-client';
 import { AuthService } from '../../../auth/data-access/auth.service';
 import { Comision } from '../../data-access/comision';
 import { ROUTE_COMMANDS } from '../../../app.route.segments';
@@ -19,13 +21,17 @@ import ClaseFijaForm from '../clase-fija-form/clase-fija-form';
 export default class ComisionDetail implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly client = inject(ComisionClient);
+  private readonly claseClient = inject(ClaseClient);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly notificationService = inject(NotificationService);
 
+  protected readonly esAlumno = computed(() => this.auth.user()?.rol === 'ALUMNO');
   protected readonly id = this.route.snapshot.paramMap.get('id');
   protected readonly comision = signal<Comision | null>(null);
+  protected readonly favorita = signal(false);
+  protected readonly actualizandoFavorita = signal(false);
   protected readonly mode = signal<'view' | 'edit' | 'clase'>('view');
   protected readonly error = signal('');
 
@@ -36,9 +42,48 @@ export default class ComisionDetail implements OnInit {
   load() {
     if (!this.id) return;
     this.error.set('');
+    if (this.esAlumno()) {
+      forkJoin({
+        comision: this.client.getComisionById(this.id),
+        favoritas: this.claseClient.getFavoritas(),
+      }).subscribe({
+        next: ({ comision, favoritas }) => {
+          this.comision.set(comision);
+          this.favorita.set(favoritas.includes(comision.id));
+        },
+        error: (err) => this.error.set(mensajeError(err)),
+      });
+      return;
+    }
+
     this.client.getComisionById(this.id).subscribe({
       next: (c) => this.comision.set(c),
       error: (err) => this.error.set(mensajeError(err)),
+    });
+  }
+
+  toggleFavorita(c: Comision) {
+    if (this.actualizandoFavorita()) return;
+    const nuevoEstado = !this.favorita();
+    this.actualizandoFavorita.set(true);
+    this.error.set('');
+
+    const request$ = nuevoEstado
+      ? this.claseClient.marcarFavorita(c.id)
+      : this.claseClient.quitarFavorita(c.id);
+
+    request$.subscribe({
+      next: () => {
+        this.favorita.set(nuevoEstado);
+        this.actualizandoFavorita.set(false);
+        this.notificationService.show(
+          nuevoEstado ? 'Comisión agregada a favoritas.' : 'Comisión quitada de favoritas.',
+        );
+      },
+      error: (err) => {
+        this.error.set(mensajeError(err));
+        this.actualizandoFavorita.set(false);
+      },
     });
   }
 

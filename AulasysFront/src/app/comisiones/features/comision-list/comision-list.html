@@ -1,6 +1,6 @@
 <div class="page-heading">
   <div>
-    <h1>{{ auth.isAdmin() ? 'Comisiones' : 'Mis comisiones' }}</h1>
+    <h1>{{ esProfesor() ? 'Mis comisiones' : 'Comisiones' }}</h1>
     <p>Materia, profesor y planificación de la cursada.</p>
   </div>
   @if (auth.isAdmin()) {
@@ -24,6 +24,19 @@
         placeholder="Materia, profesor o número"
       />
     </label>
+    @if (esAlumno()) {
+      <button
+        type="button"
+        class="button filtro-favoritas"
+        [class.primary]="soloFavoritas()"
+        [class.secondary]="!soloFavoritas()"
+        [attr.aria-pressed]="soloFavoritas()"
+        (click)="toggleSoloFavoritas()"
+      >
+        <span aria-hidden="true">{{ soloFavoritas() ? '★' : '☆' }}</span>
+        Solo favoritas
+      </button>
+    }
     <button class="button secondary filter-clear" (click)="load()" [disabled]="loading()">
       Actualizar
     </button>
@@ -35,7 +48,13 @@
     </div>
   } @else if (!filtered().length) {
     <div class="empty-state">
-      <p>No se encontraron comisiones.</p>
+      <p>
+        {{
+          soloFavoritas()
+            ? 'No tenés comisiones favoritas para los filtros seleccionados.'
+            : 'No se encontraron comisiones.'
+        }}
+      </p>
     </div>
   } @else {
     <div class="table-scroll">
@@ -65,7 +84,27 @@
               <td data-label="Clase fija">{{ c.claseFija?.aulaNombre || 'Sin asignar' }}</td>
               <td data-label="Acciones">
                 <div class="row-actions">
+                  @if (esAlumno()) {
+                    <button
+                      type="button"
+                      class="button subtle fav-btn"
+                      [class.activa]="esFavorita(c.id)"
+                      [disabled]="actualizandoFavorita() === c.id"
+                      [attr.aria-pressed]="esFavorita(c.id)"
+                      [title]="esFavorita(c.id) ? 'Quitar de favoritas' : 'Marcar como favorita'"
+                      [attr.aria-label]="
+                        (esFavorita(c.id) ? 'Quitar de favoritas ' : 'Marcar como favorita ') +
+                        c.materiaNombre +
+                        ' comisión ' +
+                        c.id
+                      "
+                      (click)="toggleFavorita(c)"
+                    >
+                      <span aria-hidden="true">{{ esFavorita(c.id) ? '★' : '☆' }}</span>
+                    </button>
+                  }
                   <button
+                    type="button"
                     class="button subtle"
                     [attr.aria-label]="'Ver detalle de la comisión ' + c.id + ' de ' + c.materiaNombre"
                     (click)="irADetalle(c)"
