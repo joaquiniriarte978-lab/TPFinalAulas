@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS aula (
 
 CREATE TABLE IF NOT EXISTS materia (
     id                   INT         AUTO_INCREMENT PRIMARY KEY,
-    nombre               VARCHAR(20) NOT NULL,
+    nombre               VARCHAR(20) NOT NULL UNIQUE,
     requiere_laboratorio BIT         NOT NULL DEFAULT 0
 );
 

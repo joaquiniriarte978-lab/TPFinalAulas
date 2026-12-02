@@ -28,6 +28,11 @@ public class MateriaService{
     }
 
     public Materia guardar(Materia materia) {
+        String nombre = materia.getNombre().trim();
+        if (materiaRepository.existsByNombreIgnoreCase(nombre)) {
+            throw new IllegalArgumentException("Ya existe una materia con ese nombre.");
+        }
+        materia.setNombre(nombre);
         return materiaRepository.save(materia);
     }
 
@@ -42,7 +47,11 @@ public class MateriaService{
 
     public Materia actualizar(Integer id, Materia materia) {
         Materia m = listarPorId(id);
-        m.setNombre(materia.getNombre());
+        String nombre = materia.getNombre().trim();
+        if (materiaRepository.existsByNombreIgnoreCaseAndIdNot(nombre, id)) {
+            throw new IllegalArgumentException("Ya existe una materia con ese nombre.");
+        }
+        m.setNombre(nombre);
         m.setRequiereLaboratorio(materia.isRequiereLaboratorio());
         return materiaRepository.save(m);
     }
