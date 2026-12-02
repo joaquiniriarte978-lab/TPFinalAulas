@@ -2,6 +2,7 @@ package com.TrabajoFinal.Aulas.service;
 
 import com.TrabajoFinal.Aulas.Dtos.usuarioDTO.UsuarioRequestDTO;
 import com.TrabajoFinal.Aulas.Repository.AvisoRepository;
+import com.TrabajoFinal.Aulas.Repository.ClaseFavoritaRepository;
 import com.TrabajoFinal.Aulas.Repository.ComisionRepository;
 import com.TrabajoFinal.Aulas.Repository.MateriaRepository;
 import com.TrabajoFinal.Aulas.Repository.ProfesorRepository;
@@ -30,6 +31,7 @@ public class UsuarioService {
     private final MateriaRepository materiaRepository;
     private final ComisionRepository comisionRepository;
     private final AvisoRepository avisoRepository;
+    private final ClaseFavoritaRepository claseFavoritaRepository;
     private final AgendaRules agenda;
 
     @Transactional
@@ -181,6 +183,7 @@ public class UsuarioService {
                             profesorRepository.delete(profesor);
                             profesorRepository.flush();
                         });
+        claseFavoritaRepository.deleteByUsuarioId(id);
         usuarioRepository.delete(usuario);
     }
 

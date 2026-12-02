@@ -5,7 +5,23 @@
       <p>Comisión #{{ c.id }} · {{ c.materiaNombre }}</p>
     }
   </div>
-  <button class="button secondary" type="button" (click)="volver()">Volver al listado</button>
+  <div class="detail-actions">
+    @if (esAlumno() && comision(); as c) {
+      <button
+        type="button"
+        class="button fav-toggle"
+        [class.activa]="favorita()"
+        [class.secondary]="!favorita()"
+        [disabled]="actualizandoFavorita()"
+        [attr.aria-pressed]="favorita()"
+        (click)="toggleFavorita(c)"
+      >
+        <span aria-hidden="true">{{ favorita() ? '★' : '☆' }}</span>
+        {{ favorita() ? 'En favoritas' : 'Marcar favorita' }}
+      </button>
+    }
+    <button class="button secondary" type="button" (click)="volver()">Volver al listado</button>
+  </div>
 </div>
 
 @if (error()) {

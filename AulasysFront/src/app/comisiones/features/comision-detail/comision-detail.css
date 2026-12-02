@@ -1,1 +1,17 @@
-/* Estilos compartidos en styles.css */
+.detail-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fav-toggle.activa {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #b45309;
+}
+
+.fav-toggle.activa:hover:not(:disabled) {
+  background: #fde68a;
+  border-color: #d97706;
+  color: #92400e;
+}

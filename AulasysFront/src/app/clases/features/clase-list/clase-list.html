@@ -69,8 +69,22 @@
       </select>
     </label>
 
-    @if (materia() || aula() || fecha() !== initialValues.fecha) {
-      <button type="button" class="button subtle" (click)="limpiarFiltros()">
+    @if (esAlumno()) {
+      <button
+        type="button"
+        class="button filtro-favoritas"
+        [class.primary]="soloFavoritas()"
+        [class.secondary]="!soloFavoritas()"
+        [attr.aria-pressed]="soloFavoritas()"
+        (click)="toggleSoloFavoritas()"
+      >
+        <span aria-hidden="true">{{ soloFavoritas() ? '★' : '☆' }}</span>
+        Solo favoritas
+      </button>
+    }
+
+    @if (materia() || aula() || soloFavoritas() || fecha() !== initialValues.fecha) {
+      <button type="button" class="button subtle filter-clear" (click)="limpiarFiltros()">
         Limpiar filtros
       </button>
     }
@@ -104,7 +118,13 @@
     </div>
   } @else if (!clases().length) {
     <div class="empty-state">
-      <p>No hay clases registradas para los filtros seleccionados.</p>
+      <p>
+        {{
+          soloFavoritas()
+            ? 'No hay clases favoritas para los filtros seleccionados.'
+            : 'No hay clases registradas para los filtros seleccionados.'
+        }}
+      </p>
     </div>
   } @else if (vista() === 'lista') {
     <div class="table-scroll">
@@ -134,7 +154,27 @@
               </td>
               <td data-label="Detalle">
                 <div class="row-actions">
+                  @if (esAlumno()) {
+                    <button
+                      type="button"
+                      class="button subtle fav-btn"
+                      [class.activa]="c.favorita"
+                      [disabled]="actualizandoFavorita() === c.comisionId"
+                      [attr.aria-pressed]="c.favorita"
+                      [title]="c.favorita ? 'Quitar de favoritas' : 'Marcar como favorita'"
+                      [attr.aria-label]="
+                        (c.favorita ? 'Quitar de favoritas ' : 'Marcar como favorita ') +
+                        c.materiaNombre +
+                        ' comisión ' +
+                        c.comisionId
+                      "
+                      (click)="toggleFavorita(c)"
+                    >
+                      <span aria-hidden="true">{{ c.favorita ? '★' : '☆' }}</span>
+                    </button>
+                  }
                   <button
+                    type="button"
                     class="button subtle"
                     [attr.aria-label]="'Ver detalle de ' + c.materiaNombre + ' ' + franjaDe(c)"
                     (click)="detail.set(c)"
@@ -172,12 +212,25 @@
                       type="button"
                       class="clase-chip"
                       [class.reserva]="c.origen === 'RESERVA'"
+                      [class.favorita]="esAlumno() && c.favorita"
                       [attr.aria-label]="
-                        c.materiaNombre + ', ' + d.nombre + ' ' + f + ', ' + c.aulaNombre
+                        c.materiaNombre +
+                        ', ' +
+                        d.nombre +
+                        ' ' +
+                        f +
+                        ', ' +
+                        c.aulaNombre +
+                        (esAlumno() && c.favorita ? ', favorita' : '')
                       "
                       (click)="detail.set(c)"
                     >
-                      <strong>{{ c.materiaNombre }}</strong>
+                      <strong>
+                        @if (esAlumno() && c.favorita) {
+                          <span class="chip-fav" aria-hidden="true">★</span>
+                        }
+                        {{ c.materiaNombre }}
+                      </strong>
                       <span>{{ c.aulaNombre }}</span>
                     </button>
                   }
@@ -200,12 +253,25 @@
               type="button"
               class="clase-chip"
               [class.reserva]="c.origen === 'RESERVA'"
+              [class.favorita]="esAlumno() && c.favorita"
               [attr.aria-label]="
-                c.materiaNombre + ', ' + d.nombre + ' ' + franjaDe(c) + ', ' + c.aulaNombre
+                c.materiaNombre +
+                ', ' +
+                d.nombre +
+                ' ' +
+                franjaDe(c) +
+                ', ' +
+                c.aulaNombre +
+                (esAlumno() && c.favorita ? ', favorita' : '')
               "
               (click)="detail.set(c)"
             >
-              <strong>{{ franjaDe(c) }} · {{ c.materiaNombre }}</strong>
+              <strong>
+                @if (esAlumno() && c.favorita) {
+                  <span class="chip-fav" aria-hidden="true">★</span>
+                }
+                {{ franjaDe(c) }} · {{ c.materiaNombre }}
+              </strong>
               <span>{{ c.aulaNombre }}</span>
             </button>
           } @empty {
@@ -217,6 +283,9 @@
     <p class="legend">
       <span class="legend-dot"></span> Clase semanal
       <span class="legend-dot reserva"></span> Reserva puntual
+      @if (esAlumno()) {
+        <span class="legend-star" aria-hidden="true">★</span> Favorita
+      }
     </p>
   }
 </section>
@@ -225,7 +294,23 @@
   <section class="panel detail-panel" aria-label="Detalle de clase">
     <div class="page-heading">
       <h2>Detalle de clase</h2>
-      <button class="button secondary" type="button" (click)="detail.set(null)">Cerrar</button>
+      <div class="detail-actions">
+        @if (esAlumno()) {
+          <button
+            type="button"
+            class="button fav-toggle"
+            [class.activa]="c.favorita"
+            [class.secondary]="!c.favorita"
+            [disabled]="actualizandoFavorita() === c.comisionId"
+            [attr.aria-pressed]="c.favorita"
+            (click)="toggleFavorita(c)"
+          >
+            <span aria-hidden="true">{{ c.favorita ? '★' : '☆' }}</span>
+            {{ c.favorita ? 'En favoritas' : 'Marcar favorita' }}
+          </button>
+        }
+        <button class="button secondary" type="button" (click)="detail.set(null)">Cerrar</button>
+      </div>
     </div>
     <dl class="details">
       <dt>Materia</dt>

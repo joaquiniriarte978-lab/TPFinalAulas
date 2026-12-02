@@ -36,6 +36,19 @@
         <option value="false">Sin laboratorio</option>
       </select>
     </label>
+    @if (esAlumno()) {
+      <button
+        type="button"
+        class="button filtro-favoritas"
+        [class.primary]="soloFavoritas()"
+        [class.secondary]="!soloFavoritas()"
+        [attr.aria-pressed]="soloFavoritas()"
+        (click)="toggleSoloFavoritas()"
+      >
+        <span aria-hidden="true">{{ soloFavoritas() ? '★' : '☆' }}</span>
+        Solo favoritas
+      </button>
+    }
     <button class="button subtle filter-clear" (click)="clear()">Limpiar</button>
   </div>
 
@@ -50,9 +63,11 @@
       </h3>
       <p>
         {{
-          materias().length
-            ? 'Cambiá los filtros para buscar otra materia.'
-            : 'Las materias registradas aparecerán aquí.'
+          soloFavoritas() && !materiasFavoritasIds().size
+            ? 'Marcá alguna comisión o clase como favorita para ver tus materias acá.'
+            : materias().length
+              ? 'Cambiá los filtros para buscar otra materia.'
+              : 'Las materias registradas aparecerán aquí.'
         }}
       </p>
       @if (materias().length) {

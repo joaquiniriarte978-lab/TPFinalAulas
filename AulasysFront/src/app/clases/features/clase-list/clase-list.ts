@@ -4,6 +4,8 @@ import { ClaseClient } from '../../data-access/clase-client';
 import { MateriaClient } from '../../../materias/data-access/materia-client';
 import { AulaClient } from '../../../aulas/data-access/aula-client';
 import { Clase } from '../../data-access/clase';
+import { AuthService } from '../../../auth/data-access/auth.service';
+import { NotificationService } from '../../../shared/notification.service';
 import { mensajeError } from '../../../shared/error-message';
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -35,6 +37,10 @@ export default class ClaseList implements OnInit {
   private readonly client = inject(ClaseClient);
   private readonly materiaClient = inject(MateriaClient);
   private readonly aulaClient = inject(AulaClient);
+  protected readonly auth = inject(AuthService);
+  private readonly notifications = inject(NotificationService);
+
+  protected readonly esAlumno = computed(() => this.auth.user()?.rol === 'ALUMNO');
 
   protected readonly materias = toSignal(this.materiaClient.getAllMaterias(), {
     initialValue: [],
@@ -43,13 +49,13 @@ export default class ClaseList implements OnInit {
     initialValue: [],
   });
 
-
   protected readonly clases = signal<Clase[]>([]);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
   protected readonly detail = signal<Clase | null>(null);
+  protected readonly actualizandoFavorita = signal<number | null>(null);
 
- protected readonly initialValues = {
+  protected readonly initialValues = {
     fecha: new Date().toLocaleDateString('en-CA'),
     materia: '',
     aula: '',
@@ -58,6 +64,7 @@ export default class ClaseList implements OnInit {
   protected readonly fecha = signal(this.initialValues.fecha);
   protected readonly materia = signal(this.initialValues.materia);
   protected readonly aula = signal(this.initialValues.aula);
+  protected readonly soloFavoritas = signal(false);
   protected readonly vista = signal<'lista' | 'semana'>('lista');
 
   protected readonly semanaDesde = computed(() =>
@@ -102,16 +109,64 @@ export default class ClaseList implements OnInit {
     this.buscar();
   }
 
+  toggleSoloFavoritas() {
+    this.soloFavoritas.update((actual) => !actual);
+    this.buscar();
+  }
+
+  toggleFavorita(clase: Clase) {
+    if (this.actualizandoFavorita() === clase.comisionId) return;
+    const nuevoEstado = !clase.favorita;
+    this.actualizandoFavorita.set(clase.comisionId);
+    this.error.set('');
+
+    const request$ = nuevoEstado
+      ? this.client.marcarFavorita(clase.comisionId)
+      : this.client.quitarFavorita(clase.comisionId);
+
+    request$.subscribe({
+      next: () => {
+        this.clases.update((lista) => {
+          const actualizada = lista.map((item) =>
+            item.comisionId === clase.comisionId ? { ...item, favorita: nuevoEstado } : item,
+          );
+          return this.soloFavoritas() && !nuevoEstado
+            ? actualizada.filter((item) => item.comisionId !== clase.comisionId)
+            : actualizada;
+        });
+        this.detail.update((actual) =>
+          actual && actual.comisionId === clase.comisionId
+            ? { ...actual, favorita: nuevoEstado }
+            : actual,
+        );
+        this.actualizandoFavorita.set(null);
+        this.notifications.show(
+          nuevoEstado ? 'Clase agregada a favoritas.' : 'Clase quitada de favoritas.',
+        );
+      },
+      error: (err) => {
+        this.error.set(mensajeError(err));
+        this.actualizandoFavorita.set(null);
+      },
+    });
+  }
+
   buscar() {
     if (!this.fecha()) return;
     this.loading.set(true);
     this.error.set('');
     this.detail.set(null);
 
+    const filtrarFavoritas = this.esAlumno() && this.soloFavoritas();
     const request$ =
       this.vista() === 'semana'
-        ? this.client.getSemana(this.semanaDesde(), this.materia(), this.aula())
-        : this.client.getClases(this.fecha(), this.materia(), this.aula());
+        ? this.client.getSemana(
+            this.semanaDesde(),
+            this.materia(),
+            this.aula(),
+            filtrarFavoritas,
+          )
+        : this.client.getClases(this.fecha(), this.materia(), this.aula(), filtrarFavoritas);
 
     request$.subscribe({
       next: (data) => {
@@ -129,6 +184,7 @@ export default class ClaseList implements OnInit {
     this.fecha.set(this.initialValues.fecha);
     this.materia.set(this.initialValues.materia);
     this.aula.set(this.initialValues.aula);
+    this.soloFavoritas.set(false);
     this.buscar();
   }
 }

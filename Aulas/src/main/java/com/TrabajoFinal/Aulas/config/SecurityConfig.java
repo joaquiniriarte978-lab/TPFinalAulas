@@ -38,6 +38,10 @@ public class SecurityConfig {
                                         .authenticated()
                                         .requestMatchers("/api/profesores/**")
                                         .hasRole("ADMIN")
+                                        .requestMatchers(
+                                                "/api/clases/favoritas",
+                                                "/api/clases/favoritas/**")
+                                        .hasRole("ALUMNO")
                                         .requestMatchers(HttpMethod.GET, "/api/clases", "/api/clases/**")
                                         .authenticated()
                                         .requestMatchers("/api/clase-fija/**")

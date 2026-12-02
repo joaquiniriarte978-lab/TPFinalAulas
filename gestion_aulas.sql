@@ -114,3 +114,12 @@ CREATE TABLE IF NOT EXISTS aviso (
     CONSTRAINT fk_aviso_usuario FOREIGN KEY (id_usuario) REFERENCES usuario(id) ON DELETE CASCADE,
     CONSTRAINT fk_aviso_mesa   FOREIGN KEY (id_mesa)    REFERENCES mesa(id)
 );
+
+CREATE TABLE IF NOT EXISTS clase_favorita (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    id_usuario  INT NOT NULL,
+    id_comision INT NOT NULL,
+    CONSTRAINT uk_favorita_usuario_comision UNIQUE (id_usuario, id_comision),
+    CONSTRAINT fk_favorita_usuario  FOREIGN KEY (id_usuario)  REFERENCES usuario(id)          ON DELETE CASCADE,
+    CONSTRAINT fk_favorita_comision FOREIGN KEY (id_comision) REFERENCES comision(id_comision) ON DELETE CASCADE
+);

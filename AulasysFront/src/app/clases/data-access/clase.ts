@@ -9,4 +9,5 @@ export interface Clase {
   horaInicio: string;
   horaFin: string;
   origen: 'CLASE_FIJA' | 'RESERVA';
+  favorita: boolean;
 }
