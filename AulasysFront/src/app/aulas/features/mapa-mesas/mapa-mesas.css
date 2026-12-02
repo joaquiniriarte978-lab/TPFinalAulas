@@ -1,0 +1,136 @@
+/* El componente se usa dentro de otras páginas: ocupa todo el ancho */
+:host {
+  display: block;
+}
+
+
+/* Mapa a la izquierda y panel de detalle a la derecha */
+.mapa-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  align-items: start;
+}
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+  font-size: 0.8rem;
+  color: var(--clr-muted);
+}
+
+.leyenda li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.muestra {
+  width: 22px;
+}
+
+/* En el mapa, las celdas sin mesa son pasillos: no se dibujan */
+.celda.vacia {
+  border-color: transparent;
+}
+
+/* Circulito con la cantidad de avisos abiertos de la mesa */
+.contador-avisos {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--clr-danger);
+  color: white;
+  font-size: 0.65rem;
+  line-height: 18px;
+}
+
+.detalle h2 {
+  margin-bottom: 4px;
+}
+
+.detalle h3 {
+  margin: 20px 0 8px;
+}
+
+.detalle-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.detalle-encabezado .button,
+.lista-avisos .button {
+  padding: 5px 11px;
+  font-size: 0.78rem;
+}
+
+
+.lista-avisos {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  gap: 10px;
+}
+
+.lista-avisos li {
+  padding: 10px 12px;
+  border: 1px solid var(--clr-border);
+  border-radius: 8px;
+}
+
+.lista-avisos li.resuelto {
+  background: var(--clr-surface);
+}
+
+.lista-avisos p {
+  margin: 6px 0;
+  font-size: 0.87rem;
+  color: var(--clr-text);
+  overflow-wrap: anywhere;
+}
+
+.lista-avisos small {
+  display: block;
+  font-size: 0.75rem;
+}
+
+.lista-avisos .button {
+  margin-top: 6px;
+}
+
+.lista-avisos li.sin-avisos {
+  border-style: dashed;
+  color: var(--clr-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.aviso-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ayuda {
+  margin-top: 14px;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 960px) {
+  .mapa-layout {
+    grid-template-columns: 1fr;
+  }
+}

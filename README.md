@@ -80,7 +80,7 @@ El sistema resuelve la asignación y reserva de aulas, y modela tres tipos de us
 
 1. Crear la base `gestion_aulas` en MySQL.
 2. Para una base nueva, hay dos opciones:
-   - Ejecutar el script `gestion_aulas.sql` (en la raíz del repositorio), que crea las tablas: `usuario`, `aula`, `materia`, `profesor`, `profesor_materias`, `comision`, `clase_fija`, `clase_fija_liberada`, `reserva` y `aviso`.
+   - Ejecutar el script `gestion_aulas.sql` (en la raíz del repositorio), que crea las tablas: `usuario`, `aula`, `materia`, `profesor`, `profesor_materias`, `comision`, `clase_fija`, `clase_fija_liberada`, `reserva`, `mesa` y `aviso`.
    - O dejar que Hibernate cree/actualice las tablas automáticamente con `spring.jpa.hibernate.ddl-auto=update`.
 
 ### 4.3. Configuración de la aplicación
@@ -227,7 +227,8 @@ Cada módulo funcional se divide en:
 | `ClaseFija` | Horario semanal fijo de una comisión en un aula determinada. | 1:1 con `Comisión`, N:1 con `Aula` |
 | `ClaseFijaLiberada` | Registra que, en una fecha puntual, una clase fija fue liberada por una reserva esporádica. Es única por clase y fecha. | N:1 con `ClaseFija`, vinculada a la `Reserva` que la originó |
 | `Reserva` | Uso puntual de un aula por una comisión en una fecha y horario específicos. | N:1 con `Comisión` y `Aula` |
-| `Aviso` | Reporte sobre el estado de un aula realizado por un usuario. | N:1 con `Aula` y `Usuario` |
+| `Aviso` | Reporte sobre el estado de un aula realizado por un usuario. Puede indicar la mesa afectada y si el problema es de la mesa o de su computadora; sin mesa, es un problema general del aula. | N:1 con `Aula` y `Usuario`, N:1 opcional con `Mesa` |
+| `Mesa` | Mesa ubicada en una celda (fila, columna) del mapa de un aula. Se numera en orden de lectura, desde el frente. Solo en aulas de tipo `LABORATORIO` puede tener computadora. | N:1 con `Aula`, 1:N con `Aviso` |
 
 > En las comisiones, el campo `id_profesor` corresponde al identificador de la entidad **Profesor** (devuelto por `GET /api/profesores`). Ese endpoint también devuelve `usuarioId` para distinguir ambas identidades.
 
@@ -269,6 +270,10 @@ Se define además una **jerarquía de roles** (`RoleHierarchy`) donde `ROLE_ADMI
 | Consultar y depurar historial | Todo | Propio | No |
 | Crear y editar avisos | — | Propios | No |
 | Cambiar estado de avisos | Sí | No | No |
+| Ver el mapa de mesas de un aula (solo consulta, desde Aulas) | Sí | Sí | No |
+| Diseñar las mesas de un aula y asignar computadoras (laboratorios) | Sí | No | No |
+| Reportar un problema en una mesa (desde Avisos, eligiéndola en el mapa) | — | Aulas habilitadas | No |
+| Avanzar el estado de los avisos desde el mapa | Sí | No | No |
 
 > El perfil propio no permite modificar el rol ni las materias.
 
@@ -298,12 +303,14 @@ Se define además una **jerarquía de roles** (`RoleHierarchy`) donde `ROLE_ADMI
 | `/api/reservas` | POST | PROFESOR (dueño de la comisión) |
 | `/api/reservas/{id}` | GET / PUT / DELETE | ADMIN / PROFESOR (dueño) |
 | `/api/reservas/cancelar/{id}` | PUT | ADMIN / PROFESOR (dueño) |
-| `/api/avisos` | GET | ADMIN / PROFESOR |
+| `/api/avisos?idAula=` | GET | ADMIN / PROFESOR (`idAula` es opcional) |
 | `/api/avisos/aulas-habilitadas` | GET | ADMIN / PROFESOR |
-| `/api/avisos` | POST | PROFESOR |
-| `/api/avisos/{id}` | PUT | PROFESOR (dueño) |
+| `/api/avisos` | POST | PROFESOR. Body: `id_aula`, `mensaje` y, opcionales, `id_mesa` y `elementoAfectado` (`MESA` \| `COMPUTADORA`) |
+| `/api/avisos/{id}` | PUT | PROFESOR (dueño). Body: `mensaje` (el aula y la mesa no se cambian) |
 | `/api/avisos/{id}` | DELETE | ADMIN |
 | `/api/avisos/{id}/estado` | PUT | ADMIN |
+| `/api/aulas/{id}/mesas` | GET | ADMIN / PROFESOR |
+| `/api/aulas/{id}/mesas` | PUT | ADMIN. Guarda el diseño completo: `mesas: [{ fila, columna, tieneComputadora }]` |
 
 ### 7.4. Usuarios de prueba
 

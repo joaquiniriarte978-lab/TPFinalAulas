@@ -1,5 +1,6 @@
 package com.TrabajoFinal.Aulas.Dtos.avisoDTO;
 
+import com.TrabajoFinal.Aulas.model.enums.ElementoAfectado;
 import com.TrabajoFinal.Aulas.model.enums.Estado;
 
 import lombok.Data;
@@ -18,4 +19,8 @@ public class AvisoResponseDTO {
     private LocalDate fecha;
     private LocalDate fechaActualizacion;
     private Estado estado;
+    // HU-31: null cuando el aviso es un problema general del aula.
+    private Integer idMesa;
+    private Integer numeroMesa;
+    private ElementoAfectado elementoAfectado;
 }

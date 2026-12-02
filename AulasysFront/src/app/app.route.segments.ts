@@ -11,6 +11,8 @@ export const ROUTE_SEGMENTS = {
   avisos: 'avisos',
   clases: 'clases',
   accessDenied: 'sin-acceso',
+  mapa: 'mapa',
+  mesas: 'mesas',
   nuevo: 'nuevo',
   id: ':id',
 } as const;
@@ -21,6 +23,8 @@ export const ROUTE_COMMANDS = {
   aulas: [`/${ROUTE_SEGMENTS.aulas}`],
   nuevaAula: [`/${ROUTE_SEGMENTS.aulas}`, ROUTE_SEGMENTS.nuevo],
   editarAula: (id: string | number) => [`/${ROUTE_SEGMENTS.aulas}`, id],
+  mapaAula: (id: string | number) => [`/${ROUTE_SEGMENTS.aulas}`, id, ROUTE_SEGMENTS.mapa],
+  mesasAula: (id: string | number) => [`/${ROUTE_SEGMENTS.aulas}`, id, ROUTE_SEGMENTS.mesas],
   materias: [`/${ROUTE_SEGMENTS.materias}`],
   nuevaMateria: [`/${ROUTE_SEGMENTS.materias}`, ROUTE_SEGMENTS.nuevo],
   editarMateria: (id: string | number) => [`/${ROUTE_SEGMENTS.materias}`, id],

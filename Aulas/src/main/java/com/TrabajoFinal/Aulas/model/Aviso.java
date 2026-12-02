@@ -1,5 +1,6 @@
 package com.TrabajoFinal.Aulas.model;
 
+import com.TrabajoFinal.Aulas.model.enums.ElementoAfectado;
 import com.TrabajoFinal.Aulas.model.enums.Estado;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -30,7 +31,17 @@ public class Aviso {
 
     @Column(name = "fecha_actualizacion")
     private LocalDate fechaActualizacion;
-    
+
+    // HU-31: mesa afectada. Si es null, el aviso es un problema general del aula.
+    @ManyToOne
+    @JoinColumn(name = "id_mesa")
+    private Mesa mesa;
+
+    // Solo se completa cuando el aviso es sobre una mesa (MESA o COMPUTADORA).
+    @Enumerated(EnumType.STRING)
+    @Column(name = "elemento_afectado")
+    private ElementoAfectado elementoAfectado;
+
 
 
 

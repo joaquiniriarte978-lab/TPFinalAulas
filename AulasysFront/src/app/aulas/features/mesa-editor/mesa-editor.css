@@ -1,0 +1,45 @@
+.modo-edicion {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+/* En modo computadoras, las celdas vacías no se pueden usar */
+.modo-computadoras .celda:not(.mesa) {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.toolbar-group span {
+  margin-right: 4px;
+  color: var(--clr-muted);
+}
+
+.toolbar-group strong {
+  color: var(--clr-text);
+}
+
+.toolbar-group .button {
+  padding: 5px 12px;
+}
+
+.editor-resumen {
+  margin-top: 14px;
+  font-size: 0.85rem;
+  text-align: center;
+}

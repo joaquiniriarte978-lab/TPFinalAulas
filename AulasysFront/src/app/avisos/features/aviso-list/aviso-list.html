@@ -94,7 +94,16 @@
         <tbody>
           @for (a of filtered(); track a.id) {
             <tr>
-              <td data-label="Aula">{{ a.aulaNombre }}</td>
+              <td data-label="Aula">
+                {{ a.aulaNombre }}
+                <small class="muted mesa-aviso">
+                  {{
+                    a.numeroMesa
+                      ? 'Mesa ' + a.numeroMesa + (a.elementoAfectado === 'COMPUTADORA' ? ' · computadora' : '')
+                      : 'General del aula'
+                  }}
+                </small>
+              </td>
               <td data-label="Mensaje" class="message-cell">{{ a.mensaje }}</td>
               <td data-label="Autor">
                 {{ a.autorNombre }}

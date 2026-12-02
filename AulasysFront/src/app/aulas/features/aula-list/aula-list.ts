@@ -1,6 +1,8 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AulaClient } from '../../data-access/aula-client';
+import { AvisoClient } from '../../../avisos/data-access/aviso-client';
+import { Aviso } from '../../../avisos/data-access/aviso';
 import { AuthService } from '../../../auth/data-access/auth.service';
 import { Aula, TIPOS_AULA, TipoAula } from '../../data-access/aula';
 import { ROUTE_COMMANDS } from '../../../app.route.segments';
@@ -17,6 +19,7 @@ import { mensajeError } from '../../../shared/error-message';
 export default class AulaList implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly client = inject(AulaClient);
+  private readonly avisoClient = inject(AvisoClient);
   private readonly router = inject(Router);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly notificationService = inject(NotificationService);
@@ -24,6 +27,10 @@ export default class AulaList implements OnInit {
   protected readonly aulas = signal<Aula[]>([]);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
+
+  // HU-31: el mapa de mesas lo usan administradores y profesores (no alumnos).
+  protected readonly puedeVerMapa = computed(() => this.auth.user()?.rol !== 'ALUMNO');
+  private readonly avisos = signal<Aviso[]>([]);
 
   protected readonly tipos = TIPOS_AULA;
   protected readonly query = signal('');
@@ -58,6 +65,18 @@ export default class AulaList implements OnInit {
         this.loading.set(false);
       },
     });
+
+    if (this.puedeVerMapa()) {
+      this.avisoClient.getAllAvisos().subscribe({
+        next: (avisos) => this.avisos.set(avisos),
+        error: (err) => this.error.set(mensajeError(err)),
+      });
+    }
+  }
+
+  /** Cantidad de avisos sin resolver del aula. */
+  avisosAbiertosDe(aula: Aula) {
+    return this.avisos().filter((a) => a.idAula === aula.id && a.estado !== 'RESUELTO').length;
   }
 
   label(tipo: TipoAula) {
@@ -77,6 +96,14 @@ export default class AulaList implements OnInit {
 
   irAEditar(aula: Aula) {
     this.router.navigate(ROUTE_COMMANDS.editarAula(aula.id));
+  }
+
+  irAlMapa(aula: Aula) {
+    this.router.navigate(ROUTE_COMMANDS.mapaAula(aula.id));
+  }
+
+  irAlEditorDeMesas(aula: Aula) {
+    this.router.navigate(ROUTE_COMMANDS.mesasAula(aula.id));
   }
 
   async eliminar(aula: Aula) {

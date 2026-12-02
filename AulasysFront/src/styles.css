@@ -530,3 +530,109 @@ tbody tr:hover {
     flex-wrap: wrap;
   }
 }
+
+/* Mapa de mesas del aula (HU-31): lo comparten el editor de mesas y el mapa interactivo */
+.frente-aula {
+  max-width: 720px;
+  margin: 0 auto 12px;
+  padding: 6px;
+  border-radius: 6px;
+  background: var(--clr-surface2);
+  color: var(--clr-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.mapa-grilla {
+  display: grid;
+  justify-content: center;
+  gap: 8px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.celda {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 3;
+  min-width: 0;
+  padding: 0;
+  border: 1px dashed var(--clr-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--clr-muted);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+button.celda:hover {
+  border-color: var(--clr-accent);
+}
+
+.celda.mesa {
+  border: 1px solid #1d4ed84d;
+  background: #1d4ed814;
+  color: var(--clr-accent);
+}
+
+/* Mesa con avisos sin resolver */
+.celda.con-aviso {
+  border: 2px solid var(--clr-danger);
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.celda.seleccionada {
+  outline: 3px solid var(--clr-accent);
+  outline-offset: 2px;
+}
+
+/* Icono de computadora, abajo a la izquierda de la celda */
+.celda .icono-pc {
+  position: absolute;
+  left: 4px;
+  bottom: 2px;
+  font-size: 0.75rem;
+}
+
+/* Estados de los avisos: los usan el listado de avisos y el mapa de mesas */
+.badge.estado-PENDIENTE {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.badge.estado-EN_REVISION {
+  background: #dbeafe;
+  border-color: #93c5fd;
+  color: #1e40af;
+}
+
+.badge.estado-RESUELTO {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
+}
+
+/* Contador de avisos abiertos (por ejemplo, en el listado de aulas) */
+.badge.alerta {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+@media (max-width: 640px) {
+  .mapa-grilla {
+    gap: 4px;
+  }
+
+  .celda {
+    font-size: 0.7rem;
+  }
+}
