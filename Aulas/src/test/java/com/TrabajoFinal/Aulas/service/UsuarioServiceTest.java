@@ -40,7 +40,7 @@ class UsuarioServiceTest {
         profesor = new Profesor();
         profesor.setId(11);
         profesor.setUsuario(usuario);
-        profesor.setMaterias(List.of(new Materia(2, "Programación", true)));
+        profesor.setMaterias(List.of(new Materia(2, "Programación", true, 2)));
         lenient().when(usuarios.findById(7)).thenReturn(Optional.of(usuario));
     }
  @Test

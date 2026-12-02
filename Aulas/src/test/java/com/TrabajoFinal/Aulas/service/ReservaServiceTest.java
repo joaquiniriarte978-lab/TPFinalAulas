@@ -95,7 +95,7 @@ class ReservaServiceTest {
                             materias.flush();
                             aulas.deleteAll();
                             aulas.flush();
-                            materia = materias.save(new Materia(null, "Programación", false));
+                            materia = materias.save(new Materia(null, "Programación", false, 2));
                             usuarios.save(
                                     new Usuario(
                                             null, "Alumno", "alumno@test.com", "hash", Rol.ALUMNO));
@@ -177,7 +177,7 @@ class ReservaServiceTest {
 
     Reserva crear(Comision c, Aula a, LocalDate fecha, boolean liberar) {
         return service.hacerReserva(
-                pedido(c, a, fecha, "08:00", "10:00", liberar),
+                pedido(c, a, fecha, "08:30", "10:30", liberar),
                 c.getProfesor().getUsuario().getEmail(),
                 false);
     }
@@ -187,9 +187,40 @@ class ReservaServiceTest {
         d.setId_comision(propia.getId());
         d.setId_aula(original.getId());
         d.setDiaSemana(DiaSemana.LUNES);
+        d.setHoraInicio(LocalTime.of(8, 30));
+        d.setHoraFin(LocalTime.of(10, 30));
+        return claseService.crearOActualizar(d);
+    }
+
+    @Test
+    void cadaClaseEsUnTomoYNoSuperaLosTomosSemanales() {
+        var cf = fija();
+        assertEquals(BloqueHorario.BLOQUE_1, cf.getBloqueHorario());
+        var d = new ClaseFijaDTO();
+        d.setId_comision(propia.getId());
+        d.setId_aula(original.getId());
+        d.setDiaSemana(DiaSemana.MARTES);
+        d.setBloqueHorario(BloqueHorario.BLOQUE_2);
+        claseService.crearOActualizar(d);
+        assertEquals(2, clases.countByComisionId(propia.getId()));
+        d.setDiaSemana(DiaSemana.MIERCOLES);
+        assertThrows(IllegalArgumentException.class, () -> claseService.crearOActualizar(d));
+        d.setId(cf.getId());
+        claseService.crearOActualizar(d);
+        assertEquals(2, clases.countByComisionId(propia.getId()));
+    }
+
+    @Test
+    void laClaseDebeUsarUnBloqueFijoDelTurno() {
+        var d = new ClaseFijaDTO();
+        d.setId_comision(propia.getId());
+        d.setId_aula(original.getId());
+        d.setDiaSemana(DiaSemana.LUNES);
         d.setHoraInicio(LocalTime.of(8, 0));
         d.setHoraFin(LocalTime.of(10, 0));
-        return claseService.crearOActualizar(d);
+        assertThrows(IllegalArgumentException.class, () -> claseService.crearOActualizar(d));
+        d.setBloqueHorario(BloqueHorario.BLOQUE_5);
+        assertThrows(IllegalArgumentException.class, () -> claseService.crearOActualizar(d));
     }
 
     ComisionRequestDTO edicion() {
@@ -275,14 +306,14 @@ class ReservaServiceTest {
         var r = crear(propia, destino, lunes, true);
         service.modificarReserva(
                 r.getId(),
-                pedido(propia, destino, lunes, "08:00", "10:00", false),
+                pedido(propia, destino, lunes, "08:30", "10:30", false),
                 "ana@test.com",
                 false);
         assertEquals(1, reservas.count());
         assertEquals(1, liberaciones.count());
         service.modificarReserva(
                 r.getId(),
-                pedido(propia, destino, lunes.plusDays(1), "08:00", "10:00", false),
+                pedido(propia, destino, lunes.plusDays(1), "08:30", "10:30", false),
                 "ana@test.com",
                 false);
         assertEquals(0, liberaciones.count());
@@ -319,8 +350,8 @@ class ReservaServiceTest {
         r.setComision(propia);
         r.setAula(destino);
         r.setFecha(lunes.minusWeeks(1));
-        r.setHoraInicio(LocalTime.of(8, 0));
-        r.setHoraFin(LocalTime.of(10, 0));
+        r.setHoraInicio(LocalTime.of(8, 30));
+        r.setHoraFin(LocalTime.of(10, 30));
         r.setEstadoReserva(EstadoReserva.FINALIZADA);
         r = reservas.save(r);
         var l = new ClaseFijaLiberada();
@@ -347,7 +378,7 @@ class ReservaServiceTest {
                 () ->
                         service.modificarReserva(
                                 r.getId(),
-                                pedido(propia, destino, lunes.plusDays(1), "08:00", "10:00", false),
+                                pedido(propia, destino, lunes.plusDays(1), "08:30", "10:30", false),
                                 "ana@test.com",
                                 false));
         assertEquals(lunes, reservas.findById(r.getId()).orElseThrow().getFecha());
@@ -412,7 +443,7 @@ class ReservaServiceTest {
                 AccessDeniedException.class,
                 () ->
                         service.hacerReserva(
-                                pedido(propia, destino, lunes, "08:00", "10:00", false),
+                                pedido(propia, destino, lunes, "08:30", "10:30", false),
                                 "luis@test.com",
                                 false));
         original.setCapacidad(10);
@@ -444,15 +475,15 @@ class ReservaServiceTest {
             comisiones.save(propia);
             String inicio =
                     switch (turno) {
-                        case MAÑANA -> "06:00";
-                        case TARDE -> "13:00";
-                        case NOCHE -> "19:00";
+                        case MAÑANA -> "08:30";
+                        case TARDE -> "13:30";
+                        case NOCHE -> "18:30";
                     };
             String fin =
                     switch (turno) {
                         case MAÑANA -> "13:00";
-                        case TARDE -> "19:00";
-                        case NOCHE -> "23:59";
+                        case TARDE -> "18:00";
+                        case NOCHE -> "23:00";
                     };
             var d = pedido(propia, destino, lunes, inicio, fin, false);
             var r = service.hacerReserva(d, "ana@test.com", false);
@@ -462,7 +493,7 @@ class ReservaServiceTest {
         comisiones.save(propia);
         crear(propia, destino, lunes, false);
         service.hacerReserva(
-                pedido(ajena, destino, lunes, "10:00", "11:00", false), "luis@test.com", false);
+                pedido(ajena, destino, lunes, "10:30", "11:30", false), "luis@test.com", false);
         assertEquals(2, reservas.count());
     }
 
@@ -515,8 +546,8 @@ class ReservaServiceTest {
         r.setComision(propia);
         r.setAula(destino);
         r.setFecha(lunes.minusDays(2));
-        r.setHoraInicio(LocalTime.of(8, 0));
-        r.setHoraFin(LocalTime.of(10, 0));
+        r.setHoraInicio(LocalTime.of(8, 30));
+        r.setHoraFin(LocalTime.of(10, 30));
         r.setEstadoReserva(EstadoReserva.RESERVADA);
         r = reservas.save(r);
         service.finalizarReservasVencidas();

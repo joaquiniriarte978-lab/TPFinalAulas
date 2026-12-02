@@ -1,6 +1,8 @@
 package com.TrabajoFinal.Aulas.Dtos.materiaDTO;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -12,4 +14,8 @@ public class MateriaRequestDTO {
     private String nombre;
 
     private boolean requiere_laboratorio;
+
+    @NotNull(message = "Los tomos semanales son obligatorios")
+    @Min(value = 1, message = "La materia debe tener al menos 1 tomo semanal")
+    private Integer tomosSemanales;
 }

@@ -21,6 +21,11 @@ public class ClaseFijaController {
         return toDto(cf);
     }
 
+    @DeleteMapping("/{id}")
+    public void eliminar(@PathVariable Integer id) {
+        claseFijaService.eliminar(id);
+    }
+
     @DeleteMapping("/comision/{idComision}")
     public void eliminarPorComision(@PathVariable Integer idComision) {
         claseFijaService.eliminarPorComision(idComision);
@@ -33,6 +38,8 @@ public class ClaseFijaController {
         dto.setId_aula(cf.getAula().getId());
         dto.setAulaNombre(cf.getAula().getNombre());
         dto.setDiaSemana(cf.getDiaSemana());
+        dto.setBloqueHorario(cf.getBloqueHorario());
+        dto.setBloqueEtiqueta(cf.getBloqueHorario().getEtiqueta());
         dto.setHoraInicio(cf.getHoraInicio());
         dto.setHoraFin(cf.getHoraFin());
         return dto;
