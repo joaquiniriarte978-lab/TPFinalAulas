@@ -125,6 +125,11 @@ public class AgendaRules {
                     && solapa(inicio, fin, cf.getHoraInicio(), cf.getHoraFin()))
                 throw new IllegalArgumentException(
                         "El aula o la comisión tiene una clase fija en ese horario.");
+            if (validandoClaseFija
+                    && cf.getComision().getProfesor().getId().equals(c.getProfesor().getId())
+                    && solapa(inicio, fin, cf.getHoraInicio(), cf.getHoraFin()))
+                throw new IllegalArgumentException(
+                        "El profesor ya tiene una clase fija en ese horario.");
         }
     }
 
