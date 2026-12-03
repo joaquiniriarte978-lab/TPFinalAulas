@@ -77,9 +77,10 @@ public class ComisionController {
         dto.setHorario(c.getHorario());
         dto.setFechaInicio(c.getFechaInicio());
         dto.setFechaFin(c.getFechaFin());
-        claseFijaService
-                .buscarPorComision(c.getId())
-                .ifPresent(cf -> dto.setClaseFija(cfToDto(cf)));
+        List<ClaseFijaDTO> clases =
+                claseFijaService.buscarPorComision(c.getId()).stream().map(this::cfToDto).toList();
+        dto.setClasesFijas(clases);
+        dto.setClaseFija(clases.isEmpty() ? null : clases.getFirst());
         return dto;
     }
 
@@ -90,6 +91,8 @@ public class ComisionController {
         dto.setId_aula(cf.getAula().getId());
         dto.setAulaNombre(cf.getAula().getNombre());
         dto.setDiaSemana(cf.getDiaSemana());
+        dto.setBloqueHorario(cf.getBloqueHorario());
+        dto.setBloqueEtiqueta(cf.getBloqueHorario().getEtiqueta());
         dto.setHoraInicio(cf.getHoraInicio());
         dto.setHoraFin(cf.getHoraFin());
         return dto;

@@ -99,7 +99,14 @@ public class ComisionService {
                         "Las fechas dejarían una reserva fuera de la cursada.");
             agenda.validar(c, r.getAula(), r.getHoraInicio(), r.getHoraFin());
         }
-        if (c.getId() != null) clases.findByComisionId(c.getId()).ifPresent(agenda::validarSemanal);
+        if (c.getId() != null) {
+            var clasesDeComision = clases.findByComisionId(c.getId());
+            if (clasesDeComision.size() > materia.getTomosSemanales())
+                throw new IllegalArgumentException(
+                        "La comisión tiene más clases asignadas que los tomos semanales de la"
+                                + " materia.");
+            clasesDeComision.forEach(agenda::validarSemanal);
+        }
         return comisiones.save(c);
     }
 
@@ -108,20 +115,20 @@ public class ComisionService {
         agenda.bloquear();
         var c = listarPorId(id);
         var reservasDeComision = reservas.findByComisionId(id);
-        var clase = clases.findByComisionId(id).orElse(null);
+        var clasesDeComision = clases.findByComisionId(id);
 
-        if ((clase != null || !reservasDeComision.isEmpty()) && !forzar)
+        if ((!clasesDeComision.isEmpty() || !reservasDeComision.isEmpty()) && !forzar)
             throw new IllegalArgumentException(
                     "CONFIRMACION_BORRAR_COMISION: La comisión #"
                             + id
                             + " tiene "
-                            + (clase != null ? "una clase fija" : "ninguna clase fija")
-                            + " y "
+                            + clasesDeComision.size()
+                            + " clase(s) fija(s) y "
                             + reservasDeComision.size()
                             + " reserva(s). Si la eliminás, también se van a borrar."
                             + " ¿Estás seguro?");
 
-        if (clase != null) {
+        for (ClaseFija clase : clasesDeComision) {
             liberaciones.deleteAll(liberaciones.findByClaseFijaId(clase.getId()));
             liberaciones.flush();
             clases.delete(clase);

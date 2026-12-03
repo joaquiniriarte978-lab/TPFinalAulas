@@ -64,10 +64,22 @@ public class ReservaService {
         if (!agenda.vigente(c, dto.getFecha()))
             throw new IllegalArgumentException("La fecha está fuera de la cursada.");
         agenda.validar(c, a, dto.getHoraInicio(), dto.getHoraFin());
-        ClaseFija cf =
-                clases.findByComisionId(c.getId())
+        // Si la comisión tiene varios tomos ese día, la reserva reemplaza al que se superpone.
+        List<ClaseFija> delDia =
+                clases.findByComisionId(c.getId()).stream()
                         .filter(f -> agenda.ocurre(f, dto.getFecha()))
-                        .orElse(null);
+                        .toList();
+        ClaseFija cf =
+                delDia.stream()
+                        .filter(
+                                f ->
+                                        agenda.solapa(
+                                                dto.getHoraInicio(),
+                                                dto.getHoraFin(),
+                                                f.getHoraInicio(),
+                                                f.getHoraFin()))
+                        .findFirst()
+                        .orElse(delDia.isEmpty() ? null : delDia.getFirst());
         ClaseFijaLiberada anterior = r.getId() == null ? null : liberacionDe(r);
         ClaseFijaLiberada nueva = null;
         boolean mantener = Boolean.TRUE.equals(dto.getMantenerClaseFija());
@@ -160,12 +172,14 @@ public class ReservaService {
         if (vinculada != null) return vinculada;
         // Compatibilidad con las liberaciones anteriores al vínculo con Reserva.
         var antigua =
-                clases.findByComisionId(r.getComision().getId())
-                        .flatMap(
+                clases.findByComisionId(r.getComision().getId()).stream()
+                        .map(
                                 cf ->
                                         liberaciones.findByClaseFijaIdAndFecha(
                                                 cf.getId(), r.getFecha()))
+                        .flatMap(Optional::stream)
                         .filter(l -> l.getReserva() == null)
+                        .findFirst()
                         .orElse(null);
         if (antigua == null) return null;
         long candidatas =

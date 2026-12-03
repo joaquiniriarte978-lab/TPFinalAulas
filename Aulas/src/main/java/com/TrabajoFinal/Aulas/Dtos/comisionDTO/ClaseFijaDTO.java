@@ -1,5 +1,6 @@
 package com.TrabajoFinal.Aulas.Dtos.comisionDTO;
 
+import com.TrabajoFinal.Aulas.model.enums.BloqueHorario;
 import com.TrabajoFinal.Aulas.model.enums.DiaSemana;
 
 import lombok.Data;
@@ -22,10 +23,13 @@ public class ClaseFijaDTO {
     @jakarta.validation.constraints.NotNull(message = "El día es obligatorio")
     private DiaSemana diaSemana;
 
-    @jakarta.validation.constraints.NotNull(message = "La hora de inicio es obligatoria")
+    // Si no viene, se toma el bloque que coincide con horaInicio y horaFin.
+    private BloqueHorario bloqueHorario;
+
+    private String bloqueEtiqueta;
+
     private LocalTime horaInicio;
 
-    @jakarta.validation.constraints.NotNull(message = "La hora de fin es obligatoria")
     private LocalTime horaFin;
 
 

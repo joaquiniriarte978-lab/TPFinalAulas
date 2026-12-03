@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 public class ComisionResponseDTO {
@@ -28,5 +29,7 @@ public class ComisionResponseDTO {
     private Horario horario;
     private LocalDate fechaInicio;
     private LocalDate fechaFin;
+    // claseFija se mantiene por compatibilidad con el front (primer tomo).
     private ClaseFijaDTO claseFija;
+    private List<ClaseFijaDTO> clasesFijas;
 }

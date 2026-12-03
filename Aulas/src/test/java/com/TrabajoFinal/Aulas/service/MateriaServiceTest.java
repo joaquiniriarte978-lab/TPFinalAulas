@@ -26,7 +26,7 @@ class MateriaServiceTest {
 
     @Test
     void guardarMateriaNuevaRecortaEspaciosYGuarda() {
-        Materia nueva = new Materia(null, "  Matemática  ", false);
+        Materia nueva = new Materia(null, "  Matemática  ", false, 2);
         when(materias.existsByNombreIgnoreCase("Matemática")).thenReturn(false);
         when(materias.save(any())).thenAnswer(call -> call.getArgument(0));
 
@@ -38,7 +38,7 @@ class MateriaServiceTest {
 
     @Test
     void noSePuedeCrearMateriaConNombreDuplicado() {
-        Materia duplicada = new Materia(null, "matemática", false);
+        Materia duplicada = new Materia(null, "matemática", false, 2);
         when(materias.existsByNombreIgnoreCase("matemática")).thenReturn(true);
 
         IllegalArgumentException ex =
@@ -50,8 +50,8 @@ class MateriaServiceTest {
 
     @Test
     void actualizarMateriaConservandoSuNombreEstaPermitido() {
-        Materia existente = new Materia(3, "Matemática", false);
-        Materia cambios = new Materia(null, "Matemática", true);
+        Materia existente = new Materia(3, "Matemática", false, 2);
+        Materia cambios = new Materia(null, "Matemática", true, 2);
         when(materias.findById(3)).thenReturn(Optional.of(existente));
         when(materias.existsByNombreIgnoreCaseAndIdNot("Matemática", 3)).thenReturn(false);
         when(materias.save(any())).thenAnswer(call -> call.getArgument(0));
@@ -64,8 +64,8 @@ class MateriaServiceTest {
 
     @Test
     void noSePuedeRenombrarMateriaConNombreDeOtra() {
-        Materia existente = new Materia(3, "Física", false);
-        Materia cambios = new Materia(null, "Matemática", false);
+        Materia existente = new Materia(3, "Física", false, 2);
+        Materia cambios = new Materia(null, "Matemática", false, 2);
         when(materias.findById(3)).thenReturn(Optional.of(existente));
         when(materias.existsByNombreIgnoreCaseAndIdNot("Matemática", 3)).thenReturn(true);
 

@@ -40,8 +40,8 @@ export default class ClaseFijaForm {
       : {
           id_aula: '',
           diaSemana: 'LUNES' as DiaSemana,
-          horaInicio: '08:00',
-          horaFin: '10:00',
+          horaInicio: '08:30',
+          horaFin: '10:30',
         };
   });
 
@@ -68,6 +68,8 @@ export default class ClaseFijaForm {
           this.submitting.set(true);
           const payload = {
             ...raw,
+            // Con id se edita esa clase; sin id el back crea un tomo nuevo.
+            id: this.comision().claseFija?.id,
             id_aula: Number(raw.id_aula),
             id_comision: this.comision().id,
           };

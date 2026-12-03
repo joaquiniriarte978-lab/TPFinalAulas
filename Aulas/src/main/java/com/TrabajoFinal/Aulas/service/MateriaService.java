@@ -1,9 +1,11 @@
 package com.TrabajoFinal.Aulas.service;
 
+import com.TrabajoFinal.Aulas.Repository.ClaseFijaRepository;
 import com.TrabajoFinal.Aulas.Repository.MateriaRepository;
 import com.TrabajoFinal.Aulas.Repository.ProfesorRepository;
 import com.TrabajoFinal.Aulas.Repository.ComisionRepository;
 import com.TrabajoFinal.Aulas.exceptions.ResourceNotFoundException;
+import com.TrabajoFinal.Aulas.model.Comision;
 import com.TrabajoFinal.Aulas.model.Materia;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,6 +20,7 @@ public class MateriaService{
     private final MateriaRepository materiaRepository;
     private final ProfesorRepository profesorRepository;
     private final ComisionRepository comisionRepository;
+    private final ClaseFijaRepository claseFijaRepository;
 
     public List<Materia> listar() {
         return materiaRepository.findAll();
@@ -53,6 +56,13 @@ public class MateriaService{
         }
         m.setNombre(nombre);
         m.setRequiereLaboratorio(materia.isRequiereLaboratorio());
+        // No se puede bajar la carga por debajo de las clases ya asignadas a sus comisiones.
+        for (Comision c : comisionRepository.findByMateriaId(id)) {
+            if (claseFijaRepository.countByComisionId(c.getId()) > materia.getTomosSemanales())
+                throw new IllegalArgumentException(
+                        "Hay comisiones con más clases asignadas que los tomos semanales indicados.");
+        }
+        m.setTomosSemanales(materia.getTomosSemanales());
         return materiaRepository.save(m);
     }
 

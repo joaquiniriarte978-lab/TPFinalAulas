@@ -7,4 +7,5 @@ import lombok.Data;
 public class MateriaResponseDTO {
     private String nombre;
     private boolean requiereLaboratorio;
+    private Integer tomosSemanales;
 }

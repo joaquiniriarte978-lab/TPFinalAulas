@@ -60,18 +60,8 @@ public class AgendaRules {
     public void validar(Comision c, Aula a, LocalTime inicio, LocalTime fin) {
         if (inicio == null || fin == null || !fin.isAfter(inicio))
             throw new IllegalArgumentException("La hora de fin debe ser posterior al inicio.");
-        LocalTime apertura =
-                switch (c.getHorario()) {
-                    case MAÑANA -> LocalTime.of(6, 0);
-                    case TARDE -> LocalTime.of(13, 0);
-                    case NOCHE -> LocalTime.of(19, 0);
-                };
-        LocalTime cierre =
-                switch (c.getHorario()) {
-                    case MAÑANA -> LocalTime.of(13, 0);
-                    case TARDE -> LocalTime.of(19, 0);
-                    case NOCHE -> LocalTime.of(23, 59);
-                };
+        LocalTime apertura = c.getHorario().getHoraInicio();
+        LocalTime cierre = c.getHorario().getHoraFin();
         if (inicio.isBefore(apertura) || fin.isAfter(cierre))
             throw new IllegalArgumentException(
                     "El horario debe estar dentro del turno "

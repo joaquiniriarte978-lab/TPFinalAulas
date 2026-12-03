@@ -19,6 +19,10 @@
     />
     <app-field-error [field]="materiaForm.nombre" />
 
+    <label for="materia-tomos">Tomos semanales (1 tomo = 2 hs)</label>
+    <input id="materia-tomos" type="number" [formField]="materiaForm.tomosSemanales" />
+    <app-field-error [field]="materiaForm.tomosSemanales" />
+
     <label class="checkbox-field">
       <input type="checkbox" [formField]="materiaForm.requiereLaboratorio" />
       <span>

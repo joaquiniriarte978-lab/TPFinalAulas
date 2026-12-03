@@ -10,6 +10,7 @@ import com.TrabajoFinal.Aulas.Controller.ClasesController;
 import com.TrabajoFinal.Aulas.Repository.ClaseFijaRepository;
 import com.TrabajoFinal.Aulas.Repository.ReservaRepository;
 import com.TrabajoFinal.Aulas.model.*;
+import com.TrabajoFinal.Aulas.model.enums.BloqueHorario;
 import com.TrabajoFinal.Aulas.model.enums.DiaSemana;
 import com.TrabajoFinal.Aulas.model.enums.Rol;
 import com.TrabajoFinal.Aulas.model.enums.Tipo;
@@ -25,7 +26,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
 
@@ -103,13 +103,13 @@ class ClaseFavoritaSecurityTest {
         Profesor p = new Profesor();
         p.setId(1);
         p.setUsuario(u);
-        Materia m = new Materia(comisionId, materiaNombre, false);
+        Materia m = new Materia(comisionId, materiaNombre, false, 2);
         Aula a = new Aula(comisionId, aulaNombre, 30, Tipo.AULA, null);
         Comision c = new Comision();
         c.setId(comisionId);
         c.setMateria(m);
         c.setProfesor(p);
         return new ClaseFija(
-                comisionId, c, a, DiaSemana.LUNES, LocalTime.of(8, 0), LocalTime.of(10, 0));
+                comisionId, c, a, DiaSemana.LUNES, BloqueHorario.BLOQUE_1);
     }
 }
