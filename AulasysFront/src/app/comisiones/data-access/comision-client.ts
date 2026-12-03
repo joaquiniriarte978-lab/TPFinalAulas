@@ -37,6 +37,6 @@ export class ComisionClient {
   }
 
   deleteClaseFija(id: number | string) {
-    return this.http.delete<void>(`${this.claseFijaUrl}/comision/${id}`);
+    return this.http.delete<void>(`${this.claseFijaUrl}/${id}`);
   }
 }

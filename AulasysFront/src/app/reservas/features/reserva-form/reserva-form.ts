@@ -1,10 +1,23 @@
-import { Component, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { FormField, FormRoot, form, required, validate } from '@angular/forms/signals';
+import {
+  disabled,
+  FormField,
+  FormRoot,
+  form,
+  required,
+  validate,
+} from '@angular/forms/signals';
 import { ReservaClient } from '../../data-access/reserva-client';
 import { AulaClient } from '../../../aulas/data-access/aula-client';
 import { ComisionClient } from '../../../comisiones/data-access/comision-client';
+import {
+  BLOQUES,
+  BloqueHorario,
+  bloquesPorTurno,
+  buscarBloquePorHoras,
+} from '../../../comisiones/data-access/comision';
 import { AuthService } from '../../../auth/data-access/auth.service';
 import { Reserva } from '../../data-access/reserva';
 import { ROUTE_COMMANDS } from '../../../app.route.segments';
@@ -34,7 +47,7 @@ export default class ReservaForm {
 
   protected readonly error = signal('');
   protected readonly submitting = signal(false);
-  
+
   protected readonly aulas = toSignal(this.aulaClient.getAllAulas(), { initialValue: [] });
   protected readonly comisiones = toSignal(
     this.auth.isAdmin()
@@ -50,16 +63,25 @@ export default class ReservaForm {
           id_comision: String(r.id_comision),
           id_aula: String(r.id_aula),
           fecha: r.fecha,
-          horaInicio: r.horaInicio.slice(0, 5),
-          horaFin: r.horaFin.slice(0, 5),
+          bloqueHorario: (buscarBloquePorHoras(r.horaInicio, r.horaFin)?.codigo ?? '') as
+            | BloqueHorario
+            | '',
         }
       : {
           id_comision: '',
           id_aula: '',
           fecha: new Date().toLocaleDateString('en-CA'),
-          horaInicio: '',
-          horaFin: '',
+          bloqueHorario: '' as BloqueHorario | '',
         };
+  });
+
+  protected readonly comisionSeleccionada = computed(() =>
+    this.comisiones().find((c) => c.id === Number(this.formModel().id_comision)),
+  );
+
+  protected readonly bloques = computed(() => {
+    const comision = this.comisionSeleccionada();
+    return comision ? bloquesPorTurno(comision.horario) : [];
   });
 
   protected readonly reservaForm = form(
@@ -72,8 +94,8 @@ export default class ReservaForm {
         Number(value()) > 0 ? undefined : { kind: 'required', message: 'Seleccioná un aula.' },
       );
       required(path.fecha, { message: 'Completá este campo.' });
-      required(path.horaInicio, { message: 'Completá este campo.' });
-      required(path.horaFin, { message: 'Completá este campo.' });
+      required(path.bloqueHorario, { message: 'Seleccioná un bloque horario.' });
+      disabled(path.bloqueHorario, () => !this.bloques().length);
     },
     {
       submission: {
@@ -84,23 +106,32 @@ export default class ReservaForm {
     },
   );
 
+  onComisionChange() {
+    const bloqueActual = this.formModel().bloqueHorario;
+    if (bloqueActual && !this.bloques().some((b) => b.codigo === bloqueActual)) {
+      this.formModel.update((value) => ({ ...value, bloqueHorario: '' }));
+    }
+  }
+
   enviar(liberar: boolean, mantener = false) {
     if (this.submitting()) return;
     this.error.set('');
     const raw = this.formModel();
-    if (raw.horaFin <= raw.horaInicio) {
-      this.error.set('La hora de fin debe ser posterior al inicio.');
+    const bloque = BLOQUES.find((b) => b.codigo === raw.bloqueHorario);
+    if (!bloque) {
+      this.error.set('Seleccioná un bloque horario válido.');
       return;
     }
 
     this.submitting.set(true);
     const payload = {
-      ...raw,
       id_comision: Number(raw.id_comision),
       id_aula: Number(raw.id_aula),
+      fecha: raw.fecha,
+      horaInicio: bloque.horaInicio,
+      horaFin: bloque.horaFin,
       liberarClaseFija: liberar,
       mantenerClaseFija: mantener,
-
     };
 
     const current = this.editingReserva();

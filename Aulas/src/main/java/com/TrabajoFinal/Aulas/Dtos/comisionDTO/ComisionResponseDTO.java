@@ -25,6 +25,7 @@ public class ComisionResponseDTO {
     private Integer cantAlumnos;
 
     private String materiaNombre;
+    private Integer tomosSemanales;
     private String profesorNombre;
     private Horario horario;
     private LocalDate fechaInicio;
