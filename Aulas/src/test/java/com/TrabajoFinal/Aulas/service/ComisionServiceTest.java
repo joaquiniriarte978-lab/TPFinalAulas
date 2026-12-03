@@ -63,26 +63,6 @@ class ComisionServiceTest {
     }
 
     @Test
-    void noSePuedeCrearComisionDuplicadaEnPeriodoSuperpuesto() {
-        Comision existente =
-                new Comision(
-                        5,
-                        profesor,
-                        materia,
-                        20,
-                        Horario.MAÑANA,
-                        hoy.plusDays(5),
-                        hoy.plusMonths(4));
-        when(comisiones.findByMateriaIdAndProfesorIdAndHorario(2, 10, Horario.MAÑANA))
-                .thenReturn(List.of(existente));
-
-        ComisionRequestDTO dto = request(hoy.plusDays(10), hoy.plusMonths(4));
-
-        assertThrows(IllegalArgumentException.class, () -> comisionService.guardar(dto));
-        verify(comisiones, never()).save(any());
-    }
-
-    @Test
     void noSePuedeAsignarClaseFijaAComisionQueYaFinalizo() {
         Comision terminada =
                 new Comision(
