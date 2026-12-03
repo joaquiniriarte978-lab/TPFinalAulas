@@ -13,4 +13,8 @@ public interface AulaRepository extends JpaRepository<Aula, Integer> {
             jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("select a from Aula a order by a.id")
     List<Aula> bloquearAgenda();
+
+    boolean existsByNombreIgnoreCase(String nombre);
+
+    boolean existsByNombreIgnoreCaseAndIdNot(String nombre, Integer id);
 }

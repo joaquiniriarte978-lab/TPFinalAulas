@@ -138,4 +138,28 @@ class UsuarioServiceTest {
         ordered.verify(profesores).flush();
         ordered.verify(usuarios).delete(usuario);
     }
+
+    @Test
+    void noSePuedeCrearUsuarioConEmailDuplicadoIgnorandoMayusculas() {
+        UsuarioRequestDTO dto = request("ALUMNO");
+        dto.setEmail("  Ana@Test.com ");
+        dto.setPassword("Usuario1");
+        when(usuarios.existsByEmailIgnoreCase("ana@test.com")).thenReturn(true);
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> service.subirUsuario(dto));
+        assertEquals("El email ya está registrado", ex.getMessage());
+        verify(usuarios, never()).save(any());
+    }
+
+    @Test
+    void noSePuedeCambiarEmailAUnoYaRegistradoIgnorandoMayusculas() {
+        UsuarioRequestDTO dto = request("PROFESOR");
+        dto.setEmail("Otro@Test.com");
+        when(usuarios.existsByEmailIgnoreCase("otro@test.com")).thenReturn(true);
+
+        RuntimeException ex =
+                assertThrows(RuntimeException.class, () -> service.modificar(7, dto));
+        assertEquals("El email ya está registrado", ex.getMessage());
+        verify(usuarios, never()).save(any());
+    }
 }

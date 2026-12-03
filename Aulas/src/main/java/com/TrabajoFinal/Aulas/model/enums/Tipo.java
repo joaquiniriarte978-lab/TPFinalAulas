@@ -11,4 +11,8 @@ public enum Tipo {
     public boolean admiteComputadoras() {
         return this == LABORATORIO;
     }
+
+    public boolean esLaboratorio() {
+        return this == LABORATORIO || this == LABORATORIO_TEXTIL || this == LABORATORIO_IDIOMAS;
+    }
 }

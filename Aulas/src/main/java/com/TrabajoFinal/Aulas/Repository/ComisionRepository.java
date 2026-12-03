@@ -1,6 +1,7 @@
 package com.TrabajoFinal.Aulas.Repository;
 
 import com.TrabajoFinal.Aulas.model.Comision;
+import com.TrabajoFinal.Aulas.model.enums.Horario;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -12,6 +13,9 @@ public interface ComisionRepository extends JpaRepository<Comision, Integer> {
     List<Comision> findByProfesorUsuarioEmail(String email);
 
     List<Comision> findByMateriaId(Integer idMateria);
+
+    List<Comision> findByMateriaIdAndProfesorIdAndHorario(
+            Integer materiaId, Integer profesorId, Horario horario);
 
     void deleteByProfesorId(Integer profesorId);
 

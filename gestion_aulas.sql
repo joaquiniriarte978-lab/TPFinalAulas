@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS usuario (
 
 CREATE TABLE IF NOT EXISTS aula (
     id           INT         AUTO_INCREMENT PRIMARY KEY,
-    nombre       VARCHAR(20) NOT NULL,
+    nombre       VARCHAR(20) NOT NULL UNIQUE,
     capacidad    INT         NOT NULL,
     tipo         VARCHAR(30),
     equipamiento VARCHAR(255)
@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS aula (
 CREATE TABLE IF NOT EXISTS materia (
     id                   INT         AUTO_INCREMENT PRIMARY KEY,
     nombre               VARCHAR(20) NOT NULL UNIQUE,
-    requiere_laboratorio BIT         NOT NULL DEFAULT 0
+    requiere_laboratorio BIT         NOT NULL DEFAULT 0,
+    tomos_semanales      INT         NOT NULL DEFAULT 1
 );
 
 CREATE TABLE IF NOT EXISTS profesor (
@@ -53,12 +54,12 @@ CREATE TABLE IF NOT EXISTS comision (
 );
 
 CREATE TABLE IF NOT EXISTS clase_fija (
-    id          INT  AUTO_INCREMENT PRIMARY KEY,
-    id_comision INT  UNIQUE,
-    id_aula     INT,
-    dia_semana  VARCHAR(15),  -- 'LUNES' | 'MARTES' | 'MIERCOLES' | 'JUEVES' | 'VIERNES' | 'SABADO'
-    hora_inicio TIME,
-    hora_fin    TIME,
+    id             INT         AUTO_INCREMENT PRIMARY KEY,
+    id_comision    INT         NOT NULL,
+    id_aula        INT,
+    dia_semana     VARCHAR(15),  -- 'LUNES' | 'MARTES' | 'MIERCOLES' | 'JUEVES' | 'VIERNES' | 'SABADO'
+    bloque_horario VARCHAR(15) NOT NULL,  -- 'BLOQUE_1' | 'BLOQUE_2' | 'BLOQUE_3' | 'BLOQUE_4' | 'BLOQUE_5' | 'BLOQUE_6'
+    CONSTRAINT uk_clase_comision_dia_bloque UNIQUE (id_comision, dia_semana, bloque_horario),
     CONSTRAINT fk_cf_comision FOREIGN KEY (id_comision) REFERENCES comision(id_comision) ON DELETE CASCADE,
     CONSTRAINT fk_cf_aula     FOREIGN KEY (id_aula)     REFERENCES aula(id) ON DELETE CASCADE
 );

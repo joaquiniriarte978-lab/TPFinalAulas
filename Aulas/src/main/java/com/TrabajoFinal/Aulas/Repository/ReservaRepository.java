@@ -15,6 +15,8 @@ public interface ReservaRepository extends JpaRepository<Reserva, Integer> {
 
     List<Reserva> findByComisionId(Integer comisionId);
 
+    List<Reserva> findByAulaId(Integer aulaId);
+
     boolean existsByComisionId(Integer comisionId);
 
     @Query(

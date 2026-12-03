@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   FormField,
@@ -17,6 +18,14 @@ import { FieldError } from '../../../shared/field-error/field-error';
 import { NotificationService } from '../../../shared/notification.service';
 import { mensajeError } from '../../../shared/error-message';
 
+function normalizarNombre(nombre: string): string {
+  return nombre
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 @Component({
   imports: [FormRoot, FormField, FieldError],
   selector: 'app-aula-form',
@@ -28,6 +37,8 @@ export default class AulaForm implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly notificationService = inject(NotificationService);
+
+  private readonly aulas = toSignal(this.client.getAllAulas(), { initialValue: [] });
 
   protected readonly id = this.route.snapshot.paramMap.get('id');
   protected readonly tipos = TIPOS_AULA;
@@ -48,6 +59,17 @@ export default class AulaForm implements OnInit {
         value().trim() ? undefined : { kind: 'required', message: 'Completá este campo.' },
       );
       maxLength(path.nombre, 20, { message: 'Máximo 20 caracteres.' });
+      validate(path.nombre, ({ value }) => {
+        const ingresado = normalizarNombre(value());
+        if (!ingresado) return undefined;
+        const idActual = this.id ? Number(this.id) : null;
+        const existe = this.aulas().some(
+          (a) => a.id !== idActual && normalizarNombre(a.nombre) === ingresado,
+        );
+        return existe
+          ? { kind: 'duplicado', message: 'Ya existe un aula con ese nombre.' }
+          : undefined;
+      });
       min(path.capacidad, 1, { message: 'El valor mínimo es 1.' });
       max(path.capacidad, 100, { message: 'El valor máximo es 100.' });
       validate(path.capacidad, ({ value }) =>

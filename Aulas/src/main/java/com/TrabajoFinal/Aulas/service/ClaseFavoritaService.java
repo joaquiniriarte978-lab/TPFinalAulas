@@ -23,6 +23,7 @@ public class ClaseFavoritaService {
     private final ClaseFavoritaRepository claseFavoritaRepository;
     private final UsuarioRepository usuarioRepository;
     private final ComisionRepository comisionRepository;
+    private final AgendaRules agenda;
 
     @Transactional(readOnly = true)
     public Set<Integer> listarComisionesFavoritas(String emailUsuario) {
@@ -48,6 +49,11 @@ public class ClaseFavoritaService {
                 comisionRepository
                         .findById(idComision)
                         .orElseThrow(() -> new ResourceNotFoundException("Comisión", idComision));
+
+        if (comision.getFechaFin() != null && comision.getFechaFin().isBefore(agenda.hoy())) {
+            throw new IllegalArgumentException(
+                    "No podés marcar como favorita una comisión que ya finalizó.");
+        }
 
         if (claseFavoritaRepository.existsByUsuarioIdAndComisionId(usuario.getId(), idComision)) {
             return;

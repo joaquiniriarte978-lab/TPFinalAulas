@@ -12,6 +12,8 @@ public interface ClaseFijaRepository extends JpaRepository<ClaseFija, Integer> {
 
     List<ClaseFija> findByComisionId(Integer comisionId);
 
+    List<ClaseFija> findByAulaId(Integer aulaId);
+
     // Cada clase fija es 1 tomo: sirve para validar el tope de tomos semanales de la materia.
     long countByComisionId(Integer comisionId);
 
