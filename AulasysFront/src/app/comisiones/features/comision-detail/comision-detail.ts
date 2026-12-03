@@ -4,7 +4,7 @@ import { forkJoin } from 'rxjs';
 import { ComisionClient } from '../../data-access/comision-client';
 import { ClaseClient } from '../../../clases/data-access/clase-client';
 import { AuthService } from '../../../auth/data-access/auth.service';
-import { Comision } from '../../data-access/comision';
+import { ClaseFija, Comision } from '../../data-access/comision';
 import { ROUTE_COMMANDS } from '../../../app.route.segments';
 import { ConfirmationService } from '../../../shared/confirmation.service';
 import { NotificationService } from '../../../shared/notification.service';
@@ -30,6 +30,12 @@ export default class ComisionDetail implements OnInit {
   protected readonly esAlumno = computed(() => this.auth.user()?.rol === 'ALUMNO');
   protected readonly id = this.route.snapshot.paramMap.get('id');
   protected readonly comision = signal<Comision | null>(null);
+  protected readonly clasesFijas = computed(() => this.comision()?.clasesFijas ?? []);
+  protected readonly puedeAgregarClase = computed(() => {
+    const c = this.comision();
+    return !!c && this.clasesFijas().length < c.tomosSemanales;
+  });
+  protected readonly editingClase = signal<ClaseFija | null>(null);
   protected readonly favorita = signal(false);
   protected readonly actualizandoFavorita = signal(false);
   protected readonly mode = signal<'view' | 'edit' | 'clase'>('view');
@@ -87,18 +93,34 @@ export default class ComisionDetail implements OnInit {
     });
   }
 
+  agregarClaseFija() {
+    this.editingClase.set(null);
+    this.mode.set('clase');
+  }
+
+  editarClaseFija(f: ClaseFija) {
+    this.editingClase.set(f);
+    this.mode.set('clase');
+  }
+
+  cancelarEdicion() {
+    this.editingClase.set(null);
+    this.mode.set('view');
+  }
+
   onSaved() {
+    this.editingClase.set(null);
     this.mode.set('view');
     this.load();
   }
 
-  async quitarClaseFija(c: Comision) {
+  async quitarClaseFija(f: ClaseFija) {
     const confirmed = await this.confirmationService.requestConfirmation(
-      `¿Seguro que deseás quitar la clase fija de la comisión #${c.id}?`,
+      `¿Seguro que deseás quitar la clase del ${f.diaSemana} (${f.horaInicio.slice(0, 5)}–${f.horaFin.slice(0, 5)}) en ${f.aulaNombre}?`,
     );
     if (!confirmed) return;
 
-    this.client.deleteClaseFija(c.id).subscribe({
+    this.client.deleteClaseFija(f.id).subscribe({
       next: () => {
         this.notificationService.show('Clase fija quitada.');
         this.load();

@@ -73,6 +73,7 @@ public class ComisionController {
         dto.setId_materia(c.getMateria().getId());
         dto.setCantAlumnos(c.getCantAlumnos());
         dto.setMateriaNombre(c.getMateria().getNombre());
+        dto.setTomosSemanales(c.getMateria().getTomosSemanales());
         dto.setProfesorNombre(c.getProfesor().getUsuario().getNombre());
         dto.setHorario(c.getHorario());
         dto.setFechaInicio(c.getFechaInicio());

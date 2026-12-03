@@ -17,7 +17,11 @@
   }
   <form [formRoot]="reservaForm">
     <label for="reserva-comision">Comisión</label>
-    <select id="reserva-comision" [formField]="reservaForm.id_comision">
+    <select
+      id="reserva-comision"
+      [formField]="reservaForm.id_comision"
+      (change)="onComisionChange()"
+    >
       <option value="">Seleccioná una comisión</option>
       @for (c of comisiones(); track c.id) {
         <option [value]="c.id">#{{ c.id }} · {{ c.materiaNombre }} · {{ c.horario }}</option>
@@ -38,20 +42,18 @@
     <input id="reserva-fecha" type="date" [formField]="reservaForm.fecha" />
     <app-field-error [field]="reservaForm.fecha" />
 
-    <div class="form-grid">
-      <div>
-        <label for="reserva-inicio">Hora de inicio</label>
-        <input id="reserva-inicio" type="time" [formField]="reservaForm.horaInicio" />
-        <app-field-error [field]="reservaForm.horaInicio" />
-      </div>
-      <div>
-        <label for="reserva-fin">Hora de fin</label>
-        <input id="reserva-fin" type="time" [formField]="reservaForm.horaFin" />
-        <app-field-error [field]="reservaForm.horaFin" />
-      </div>
-    </div>
+    <label for="reserva-bloque">Bloque horario</label>
+    <select id="reserva-bloque" [formField]="reservaForm.bloqueHorario">
+      <option value="">
+        {{ bloques().length ? 'Seleccioná un bloque horario' : 'Seleccioná primero una comisión' }}
+      </option>
+      @for (b of bloques(); track b.codigo) {
+        <option [value]="b.codigo">{{ b.etiqueta }}</option>
+      }
+    </select>
+    <app-field-error [field]="reservaForm.bloqueHorario" />
     <p class="field-hint">
-      Mañana 06–13 · Tarde 13–19 · Noche 19–23:59. No se reserva los domingos.
+      Bloques de 2 horas según el turno de la comisión. No se reserva los domingos.
     </p>
     <div class="dialog-actions">
       <button type="button" class="button secondary" (click)="cancelar()">Cancelar</button>

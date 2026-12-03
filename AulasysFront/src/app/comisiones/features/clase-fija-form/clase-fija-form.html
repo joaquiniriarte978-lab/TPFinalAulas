@@ -1,5 +1,5 @@
 <section class="panel form-panel">
-  <h2>{{ comision().claseFija ? 'Editar clase fija' : 'Asignar clase fija' }}</h2>
+  <h2>{{ editingClase() ? 'Editar clase fija' : 'Agregar clase fija' }}</h2>
   <p class="muted">{{ comision().materiaNombre }} · {{ comision().horario }}</p>
   @if (error()) {
     <p class="alert" role="alert">{{ error() }}</p>
@@ -21,19 +21,14 @@
       }
     </select>
 
-    <div class="form-grid">
-      <div>
-        <label for="clase-inicio">Hora de inicio</label>
-        <input id="clase-inicio" type="time" [formField]="claseForm.horaInicio" />
-        <app-field-error [field]="claseForm.horaInicio" />
-      </div>
-      <div>
-        <label for="clase-fin">Hora de fin</label>
-        <input id="clase-fin" type="time" [formField]="claseForm.horaFin" />
-        <app-field-error [field]="claseForm.horaFin" />
-      </div>
-    </div>
-    <p class="field-hint">Mañana 06–13 · Tarde 13–19 · Noche 19–23:59.</p>
+    <label for="clase-bloque">Bloque horario</label>
+    <select id="clase-bloque" [formField]="claseForm.bloqueHorario">
+      @for (b of bloques(); track b.codigo) {
+        <option [value]="b.codigo">{{ b.etiqueta }}</option>
+      }
+    </select>
+    <app-field-error [field]="claseForm.bloqueHorario" />
+    <p class="field-hint">Bloques de 2 horas del turno {{ comision().horario }}.</p>
 
     <div class="dialog-actions">
       <button type="button" class="button secondary" (click)="cancelled.emit()">Cancelar</button>

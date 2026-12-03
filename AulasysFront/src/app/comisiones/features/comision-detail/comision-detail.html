@@ -42,12 +42,39 @@
         <dd>{{ c.horario }}</dd>
         <dt>Cursada</dt>
         <dd>{{ c.fechaInicio }} al {{ c.fechaFin }}</dd>
-        <dt>Clase fija</dt>
+        <dt>Tomos asignados</dt>
+        <dd>{{ clasesFijas().length }} de {{ c.tomosSemanales }}</dd>
+        <dt>Clases fijas</dt>
         <dd>
-          @if (c.claseFija; as f) {
-            {{ f.aulaNombre }} · {{ f.diaSemana }} · {{ f.horaInicio.slice(0, 5) }}–{{
-              f.horaFin.slice(0, 5)
-            }}
+          @if (clasesFijas().length) {
+            <ul class="clases-fijas-list">
+              @for (f of clasesFijas(); track f.id) {
+                <li>
+                  <span>
+                    {{ f.diaSemana }} · {{ f.horaInicio.slice(0, 5) }}–{{ f.horaFin.slice(0, 5) }} ·
+                    <strong>{{ f.aulaNombre }}</strong>
+                  </span>
+                  @if (auth.isAdmin()) {
+                    <div class="row-actions">
+                      <button
+                        type="button"
+                        class="button subtle"
+                        (click)="editarClaseFija(f)"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        class="button text-danger"
+                        (click)="quitarClaseFija(f)"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
           } @else {
             Sin asignar
           }
@@ -57,12 +84,9 @@
       @if (auth.isAdmin()) {
         <div class="dialog-actions">
           <button class="button secondary" (click)="mode.set('edit')">Editar comisión</button>
-          <button class="button primary" (click)="mode.set('clase')">
-            {{ c.claseFija ? 'Editar clase fija' : 'Asignar clase fija' }}
-          </button>
-          @if (c.claseFija) {
-            <button class="button text-danger" (click)="quitarClaseFija(c)">
-              Quitar clase fija
+          @if (puedeAgregarClase()) {
+            <button class="button primary" (click)="agregarClaseFija()">
+              Agregar clase fija
             </button>
           }
           <button class="button text-danger" (click)="eliminarComision(c)">
@@ -72,8 +96,13 @@
       }
     </section>
   } @else if (mode() === 'edit') {
-    <app-comision-form [editingComision]="c" (saved)="onSaved()" (cancelled)="mode.set('view')" />
+    <app-comision-form [editingComision]="c" (saved)="onSaved()" (cancelled)="cancelarEdicion()" />
   } @else if (mode() === 'clase') {
-    <app-clase-fija-form [comision]="c" (saved)="onSaved()" (cancelled)="mode.set('view')" />
+    <app-clase-fija-form
+      [comision]="c"
+      [editingClase]="editingClase()"
+      (saved)="onSaved()"
+      (cancelled)="cancelarEdicion()"
+    />
   }
 }
