@@ -74,6 +74,7 @@ public class AvisoService {
 
         aviso.setAula(aula);
         asignarMesa(aviso, aula, avisoDto);
+        validarAvisoDuplicado(usuario, aula, aviso);
         aviso.setUsuario(usuario);
         aviso.setMensaje(avisoDto.getMensaje());
         aviso.setFecha(agenda.hoy());
@@ -157,6 +158,20 @@ public class AvisoService {
 
         aviso.setMesa(mesa);
         aviso.setElementoAfectado(elemento);
+    }
+
+    private void validarAvisoDuplicado(Usuario usuario, Aula aula, Aviso aviso) {
+        if (aviso.getMesa() != null) {
+            if (avisoRepository.existsByMesaIdAndElementoAfectadoAndEstadoNot(
+                    aviso.getMesa().getId(), aviso.getElementoAfectado(), Estado.RESUELTO)) {
+                throw new IllegalArgumentException(
+                        "Ya existe un aviso sin resolver sobre esa mesa y elemento.");
+            }
+        } else if (avisoRepository.existsByUsuarioIdAndAulaIdAndMesaIsNullAndEstadoNot(
+                usuario.getId(), aula.getId(), Estado.RESUELTO)) {
+            throw new IllegalArgumentException(
+                    "Ya tenés un aviso general sin resolver para esta aula.");
+        }
     }
 
     private void validarAccesoAula(String emailProfesor, Integer idAula) {

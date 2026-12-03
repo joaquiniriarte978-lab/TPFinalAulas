@@ -40,7 +40,8 @@ public class UsuarioService {
         if (rol == Rol.ADMIN) {
             throw new IllegalArgumentException("No se pueden crear cuentas de administrador.");
         }
-        if (usuarioRepository.existsByEmail(dto.getEmail())) {
+        String email = dto.getEmail().trim().toLowerCase();
+        if (usuarioRepository.existsByEmailIgnoreCase(email)) {
             throw new RuntimeException("El email ya está registrado");
         }
         if (dto.getPassword() == null || dto.getPassword().isBlank()) {
@@ -49,7 +50,7 @@ public class UsuarioService {
 
         Usuario usuario = new Usuario();
         usuario.setNombre(dto.getNombre());
-        usuario.setEmail(dto.getEmail());
+        usuario.setEmail(email);
         usuario.setPassword(passwordEncoder.encode(dto.getPassword()));
         usuario.setRol(rol);
 
@@ -90,8 +91,9 @@ public class UsuarioService {
         agenda.bloquear();
         Usuario viejo = buscarPorId(id);
 
-        if (!dto.getEmail().equals(viejo.getEmail())
-                && usuarioRepository.existsByEmail(dto.getEmail())) {
+        String email = dto.getEmail().trim().toLowerCase();
+        if (!email.equalsIgnoreCase(viejo.getEmail())
+                && usuarioRepository.existsByEmailIgnoreCase(email)) {
             throw new RuntimeException("El email ya está registrado");
         }
 
@@ -115,7 +117,7 @@ public class UsuarioService {
         }
 
         viejo.setNombre(dto.getNombre());
-        viejo.setEmail(dto.getEmail());
+        viejo.setEmail(email);
         viejo.setRol(rolNuevo);
 
         if (dto.getPassword() != null && !dto.getPassword().isBlank()) {

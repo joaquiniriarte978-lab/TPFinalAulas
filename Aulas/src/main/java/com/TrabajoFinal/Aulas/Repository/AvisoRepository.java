@@ -30,4 +30,7 @@ public interface AvisoRepository extends JpaRepository<Aviso,Integer> {
 
     boolean existsByMesaAulaIdAndElementoAfectadoAndEstadoNot(
             Integer aulaId, ElementoAfectado elemento, Estado estado);
+
+    boolean existsByUsuarioIdAndAulaIdAndMesaIsNullAndEstadoNot(
+            Integer usuarioId, Integer aulaId, Estado estado);
 }

@@ -10,9 +10,16 @@ import com.TrabajoFinal.Aulas.Repository.ClaseFijaRepository;
 import com.TrabajoFinal.Aulas.Repository.MesaRepository;
 import com.TrabajoFinal.Aulas.Repository.ReservaRepository;
 import com.TrabajoFinal.Aulas.model.Aula;
+import com.TrabajoFinal.Aulas.model.ClaseFija;
+import com.TrabajoFinal.Aulas.model.Comision;
+import com.TrabajoFinal.Aulas.model.Materia;
 import com.TrabajoFinal.Aulas.model.Mesa;
+import com.TrabajoFinal.Aulas.model.Reserva;
+import com.TrabajoFinal.Aulas.model.enums.BloqueHorario;
+import com.TrabajoFinal.Aulas.model.enums.DiaSemana;
 import com.TrabajoFinal.Aulas.model.enums.ElementoAfectado;
 import com.TrabajoFinal.Aulas.model.enums.Estado;
+import com.TrabajoFinal.Aulas.model.enums.EstadoReserva;
 import com.TrabajoFinal.Aulas.model.enums.Tipo;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +29,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,6 +42,7 @@ class AulaServiceTest {
     @Mock AvisoRepository avisos;
     @Mock ClaseFijaRepository clasesFijas;
     @Mock MesaRepository mesas;
+    @Mock AgendaRules agenda;
     @InjectMocks AulaService service;
 
     Aula laboratorio = new Aula(4, "Lab 4", 20, Tipo.LABORATORIO, null);
@@ -42,6 +52,7 @@ class AulaServiceTest {
     void setup() {
         lenient().when(aulas.findById(4)).thenReturn(Optional.of(laboratorio));
         lenient().when(aulas.save(any())).thenAnswer(call -> call.getArgument(0));
+        lenient().when(agenda.hoy()).thenReturn(LocalDate.of(2026, 10, 19));
     }
 
     @Test
@@ -74,5 +85,93 @@ class AulaServiceTest {
         service.modificarAula(4, mismoTipo);
 
         verifyNoInteractions(mesas);
+    }
+
+    @Test
+    void noSePuedeCrearAulaConNombreDuplicado() {
+        Aula duplicada = new Aula(null, "  lab 4  ", 25, Tipo.AULA, null);
+        when(aulas.existsByNombreIgnoreCase("lab 4")).thenReturn(true);
+
+        assertThrows(IllegalArgumentException.class, () -> service.guardarAula(duplicada));
+        verify(aulas, never()).save(any());
+    }
+
+    @Test
+    void noSePuedeRenombrarAulaConNombreDeOtra() {
+        Aula renombrada = new Aula(null, "Aula 1", 20, Tipo.LABORATORIO, null);
+        when(aulas.existsByNombreIgnoreCaseAndIdNot("Aula 1", 4)).thenReturn(true);
+
+        assertThrows(IllegalArgumentException.class, () -> service.modificarAula(4, renombrada));
+        verify(aulas, never()).save(any());
+    }
+
+    @Test
+    void noSePuedeBajarCapacidadPorDebajoDeComisionConClaseFijaVigente() {
+        Comision comision = new Comision();
+        comision.setCantAlumnos(18);
+        comision.setFechaFin(LocalDate.of(2026, 12, 1));
+        ClaseFija cf = new ClaseFija(1, comision, laboratorio, DiaSemana.LUNES, BloqueHorario.BLOQUE_1);
+        when(clasesFijas.findByAulaId(4)).thenReturn(List.of(cf));
+
+        Aula menor = new Aula(null, "Lab 4", 15, Tipo.LABORATORIO, null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.modificarAula(4, menor));
+        verify(aulas, never()).save(any());
+    }
+
+    @Test
+    void noSePuedeBajarCapacidadPorDebajoDeReservaFutura() {
+        Comision comision = new Comision();
+        comision.setCantAlumnos(18);
+        Reserva r =
+                new Reserva(
+                        1,
+                        comision,
+                        laboratorio,
+                        LocalDate.of(2026, 10, 20),
+                        LocalTime.of(8, 30),
+                        LocalTime.of(10, 30),
+                        EstadoReserva.RESERVADA);
+        when(reservas.findByAulaId(4)).thenReturn(List.of(r));
+        when(agenda.termino(r)).thenReturn(false);
+
+        Aula menor = new Aula(null, "Lab 4", 15, Tipo.LABORATORIO, null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.modificarAula(4, menor));
+        verify(aulas, never()).save(any());
+    }
+
+    @Test
+    void noPuedeDejarDeSerLaboratorioConClaseFijaDeMateriaQueRequiereLab() {
+        Materia prog = new Materia(1, "Programación", true, 2);
+        Comision comision = new Comision();
+        comision.setMateria(prog);
+        comision.setFechaFin(LocalDate.of(2026, 12, 1));
+        ClaseFija cf = new ClaseFija(1, comision, laboratorio, DiaSemana.LUNES, BloqueHorario.BLOQUE_1);
+        when(clasesFijas.findByAulaId(4)).thenReturn(List.of(cf));
+
+        assertThrows(IllegalArgumentException.class, () -> service.modificarAula(4, cambios));
+        verify(aulas, never()).save(any());
+    }
+
+    @Test
+    void noPuedeDejarDeSerLaboratorioConReservaFuturaDeMateriaQueRequiereLab() {
+        Materia prog = new Materia(1, "Programación", true, 2);
+        Comision comision = new Comision();
+        comision.setMateria(prog);
+        Reserva r =
+                new Reserva(
+                        1,
+                        comision,
+                        laboratorio,
+                        LocalDate.of(2026, 10, 20),
+                        LocalTime.of(8, 30),
+                        LocalTime.of(10, 30),
+                        EstadoReserva.RESERVADA);
+        when(reservas.findByAulaId(4)).thenReturn(List.of(r));
+        when(agenda.termino(r)).thenReturn(false);
+
+        assertThrows(IllegalArgumentException.class, () -> service.modificarAula(4, cambios));
+        verify(aulas, never()).save(any());
     }
 }

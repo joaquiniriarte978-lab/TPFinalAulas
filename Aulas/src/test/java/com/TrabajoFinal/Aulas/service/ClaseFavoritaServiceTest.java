@@ -20,6 +20,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -29,6 +30,7 @@ class ClaseFavoritaServiceTest {
     @Mock ClaseFavoritaRepository favoritas;
     @Mock UsuarioRepository usuarios;
     @Mock ComisionRepository comisiones;
+    @Mock AgendaRules agenda;
     @InjectMocks ClaseFavoritaService service;
 
     Usuario alumno;
@@ -39,6 +41,8 @@ class ClaseFavoritaServiceTest {
         alumno = new Usuario(5, "Lucía", "lucia@test.com", "hash", Rol.ALUMNO);
         comision = new Comision();
         comision.setId(12);
+        comision.setFechaFin(LocalDate.of(2026, 12, 15));
+        lenient().when(agenda.hoy()).thenReturn(LocalDate.of(2026, 10, 19));
     }
 
     @Test
@@ -55,6 +59,18 @@ class ClaseFavoritaServiceTest {
                                 f ->
                                         f.getUsuario().getId().equals(5)
                                                 && f.getComision().getId().equals(12)));
+    }
+
+    @Test
+    void noSePuedeMarcarComoFavoritaUnaComisionQueYaFinalizo() {
+        comision.setFechaFin(LocalDate.of(2026, 10, 1));
+        when(usuarios.findByEmail("lucia@test.com")).thenReturn(Optional.of(alumno));
+        when(comisiones.findById(12)).thenReturn(Optional.of(comision));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.agregarFavorita("lucia@test.com", 12));
+        verify(favoritas, never()).save(any());
     }
 
     @Test

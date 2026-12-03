@@ -210,6 +210,32 @@ class AvisoServiceTest {
         verify(avisos, never()).save(any());
     }
 
+    @Test
+    void noSePuedeDuplicarAvisoSinResolverSobreMismaMesaYElemento() {
+        prepararProfesorConClaseEn(laboratorio);
+        when(mesas.findById(7)).thenReturn(Optional.of(new Mesa(7, laboratorio, 0, 0, 1, true)));
+        when(avisos.existsByMesaIdAndElementoAfectadoAndEstadoNot(
+                        7, ElementoAfectado.COMPUTADORA, Estado.RESUELTO))
+                .thenReturn(true);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.guardarAviso(nuevo(4, 7, ElementoAfectado.COMPUTADORA), EMAIL));
+        verify(avisos, never()).save(any());
+    }
+
+    @Test
+    void noSePuedeDuplicarAvisoGeneralSinResolverEnMismaAula() {
+        prepararProfesorConClaseEn(laboratorio);
+        when(avisos.existsByUsuarioIdAndAulaIdAndMesaIsNullAndEstadoNot(5, 4, Estado.RESUELTO))
+                .thenReturn(true);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.guardarAviso(nuevo(4, null, null), EMAIL));
+        verify(avisos, never()).save(any());
+    }
+
     static final String EMAIL = "ana@test.com";
     Aula laboratorio = new Aula(4, "Lab 4", 20, Tipo.LABORATORIO, null);
 

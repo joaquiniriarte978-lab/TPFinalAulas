@@ -40,6 +40,10 @@ public class ClaseFijaService {
         var a =
                 aulas.findById(dto.getId_aula())
                         .orElseThrow(() -> new ResourceNotFoundException("Aula", dto.getId_aula()));
+        if (c.getFechaFin().isBefore(agenda.hoy()))
+            throw new IllegalArgumentException(
+                    "No se puede asignar ni modificar la clase fija de una comisión que ya"
+                            + " finalizó.");
         var cf =
                 dto.getId() == null
                         ? new ClaseFija()

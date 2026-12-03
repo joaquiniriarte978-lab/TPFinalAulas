@@ -73,9 +73,13 @@ public class ComisionService {
                 || profesor.getMaterias().stream()
                         .noneMatch(m -> m.getId().equals(materia.getId())))
             throw new IllegalArgumentException("El profesor debe tener asignada esa materia.");
+        if (c.getId() == null && dto.getFechaInicio().isBefore(agenda.hoy()))
+            throw new IllegalArgumentException(
+                    "La fecha de inicio de la comisión no puede ser anterior a hoy.");
         if (dto.getFechaFin().isBefore(dto.getFechaInicio().plusMonths(2))
                 || dto.getFechaFin().isAfter(dto.getFechaInicio().plusMonths(6)))
             throw new IllegalArgumentException("La cursada debe durar entre 2 y 6 meses.");
+        validarDuplicada(c.getId(), materia.getId(), profesor.getId(), dto);
         var futuras =
                 c.getId() == null
                         ? List.<Reserva>of()
@@ -108,6 +112,21 @@ public class ComisionService {
             clasesDeComision.forEach(agenda::validarSemanal);
         }
         return comisiones.save(c);
+    }
+
+    private void validarDuplicada(
+            Integer idActual, Integer materiaId, Integer profesorId, ComisionRequestDTO dto) {
+        for (Comision otra :
+                comisiones.findByMateriaIdAndProfesorIdAndHorario(
+                        materiaId, profesorId, dto.getHorario())) {
+            if (otra.getId().equals(idActual)) continue;
+            if (!otra.getFechaFin().isBefore(dto.getFechaInicio())
+                    && !otra.getFechaInicio().isAfter(dto.getFechaFin())) {
+                throw new IllegalArgumentException(
+                        "Ya existe una comisión con la misma materia, profesor y turno en ese"
+                                + " período.");
+            }
+        }
     }
 
     @Transactional
