@@ -38,8 +38,11 @@ public class Aula {
     @Size(max = 255, message = "El equipamiento debe tener un máximo de 255 caracteres")
     private String equipamiento;
 
+    @Size(max = 40, message = "El código de plano debe tener un máximo de 40 caracteres")
+    @Column(name = "codigo_plano", unique = true, length = 40)
+    private String codigoPlano;
 
-
-
-    
+    public Aula(Integer id, String nombre, int capacidad, Tipo tipo, String equipamiento) {
+        this(id, nombre, capacidad, tipo, equipamiento, null);
+    }
 }
