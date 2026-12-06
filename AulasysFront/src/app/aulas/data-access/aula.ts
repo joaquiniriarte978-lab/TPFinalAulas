@@ -6,6 +6,7 @@ export interface Aula {
   capacidad: number;
   tipo: TipoAula;
   equipamiento: string | null;
+  codigoPlano?: string | null;
 }
 export type AulaInput = Omit<Aula, 'id'>;
 

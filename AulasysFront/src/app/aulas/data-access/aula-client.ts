@@ -26,4 +26,8 @@ export class AulaClient {
   deleteAula(id: number | string) {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
+
+  cargarAulasPlano() {
+    return this.http.post<Aula[]>(`${this.baseUrl}/cargar-plano`, {});
+  }
 }
