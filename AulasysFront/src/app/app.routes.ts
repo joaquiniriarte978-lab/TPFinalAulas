@@ -54,6 +54,10 @@
           loadChildren: () => import('./clases/clase.routes'),
         },
         {
+          path: ROUTE_SEGMENTS.plano,
+          loadChildren: () => import('./plano/plano.routes'),
+        },
+        {
           path: ROUTE_SEGMENTS.aulas,
           loadChildren: () => import('./aulas/aula.routes'),
         },

@@ -1,0 +1,116 @@
+.piso-tabs,
+.zoom-controles,
+.leyenda-plano li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aviso-carga,
+.barra-estado,
+.detalle-cabecera,
+.agenda-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.aviso-carga,
+.barra-estado,
+.leyenda-plano,
+.fichas-aula,
+.acciones-rapidas {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.barra-filtros { margin-bottom: 16px; }
+.barra-estado { padding-top: 12px; border-top: 1px solid var(--clr-border); }
+
+.leyenda-plano {
+  gap: 8px 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.82rem;
+  color: var(--clr-muted);
+}
+
+.punto { width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; }
+.punto.libre { background: #10b981; }
+.punto.fija { background: #2563eb; }
+.punto.reserva { background: #f59e0b; }
+
+.zoom-valor { font: 0.78rem var(--font-mono); min-width: 42px; text-align: center; color: var(--clr-muted); }
+
+.plano-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 345px;
+  gap: 16px;
+  align-items: start;
+}
+
+.plano-contenedor { padding: 12px; }
+.plano-scroll { overflow-x: auto; border: 1px solid var(--clr-border); border-radius: 10px; background: #f8fafc; }
+.plano-svg { display: block; min-width: 820px; height: auto; user-select: none; }
+
+.pasillo-etiqueta, .calle-texto { font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; fill: #94a3b8; }
+.acceso-marca text, .brujula text { font-size: 9.5px; font-weight: 700; fill: #1d4ed8; }
+.zona rect { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; }
+.zona-patio rect { fill: #f0fdf4; stroke: #bbf7d0; stroke-dasharray: 4 3; }
+.zona-escalera rect { fill: #f1f5f9; }
+.zona-exterior rect { stroke-dasharray: 5 4; }
+.zona-titulo { font-size: 9.5px; font-weight: 600; fill: #64748b; }
+.zona-sub, .espacio-sub { font-size: 8.5px; fill: #94a3b8; }
+
+.espacio { cursor: pointer; outline: 0; --bg: #f8fafc; --bd: #cbd5e1; --dot: #94a3b8; --fg: #64748b; }
+.espacio.estado-libre { --bg: #ecfdf5; --bd: #34d399; --dot: #10b981; --fg: #065f46; }
+.espacio.estado-ocupada-fija { --bg: #eff6ff; --bd: #60a5fa; --dot: #2563eb; --fg: #1e3a8a; }
+.espacio.estado-ocupada-reserva { --bg: #fffbeb; --bd: #fbbf24; --dot: #d97706; --fg: #92400e; }
+.espacio.atenuado { opacity: 0.28; }
+
+.espacio-caja { fill: var(--bg); stroke: var(--bd); stroke-width: 1.5; }
+.espacio.estado-sin-vincular .espacio-caja { stroke-dasharray: 4 3; }
+.espacio:hover .espacio-caja, .espacio:focus-visible .espacio-caja { stroke-width: 2.4; }
+.espacio.seleccionado .espacio-caja { stroke: var(--clr-accent); stroke-width: 3; }
+.espacio-indicador { fill: var(--dot); }
+.espacio-nombre { font-size: 10.5px; font-weight: 700; fill: var(--fg); }
+.espacio-detalle { font-size: 9.5px; font-weight: 600; fill: var(--fg); }
+
+.fichas-aula, .acciones-rapidas { gap: 6px; margin-top: 12px; }
+.equipo-texto, .ayuda-inicial, .caja-reserva { margin-top: 10px; font-size: 0.86rem; }
+.boton-ancho { width: 100%; margin-top: 12px; }
+.separador { border: 0; border-top: 1px solid var(--clr-border); margin: 16px 0; }
+.detalle-plano h3 { margin: 14px 0 8px; font-size: 0.92rem; }
+
+.tarjeta-ocupacion, .tarjeta-libre {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+
+.tarjeta-ocupacion { background: #eff6ff; border-color: #bfdbfe; color: #1e3a8a; }
+.tarjeta-ocupacion.es-reserva { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.etiqueta-origen { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+
+.agenda-dia { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.agenda-fila { width: 100%; padding: 8px 10px; border: 1px solid var(--clr-border); border-radius: 6px; background: var(--clr-bg); font-size: 0.82rem; }
+.agenda-fila.activo { border-color: var(--clr-accent); background: var(--clr-surface); }
+.agenda-hora { font: 0.76rem var(--font-mono); color: var(--clr-muted); }
+.agenda-materia { font-weight: 600; }
+.agenda-libre { color: #059669; font-weight: 600; }
+
+.resumen-lateral { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+.resumen-lateral div { padding: 12px; border: 1px solid var(--clr-border); border-radius: 8px; background: var(--clr-surface); }
+.resumen-lateral dt { font-size: 0.76rem; color: var(--clr-muted); }
+.resumen-lateral dd { margin: 4px 0 0; font: 700 1.35rem var(--font-display); }
+
+@media (max-width: 1024px) {
+  .plano-layout { grid-template-columns: 1fr; }
+}
