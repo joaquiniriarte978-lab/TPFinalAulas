@@ -25,6 +25,11 @@ public class AulaController {
         return aulaService.guardarAula(aula);
     }
 
+    @PostMapping("/cargar-plano")
+    public List<Aula> cargarPlano() {
+        return aulaService.cargarAulasPlano();
+    }
+
     @GetMapping("/{id_aula}")
     public Aula buscar(@PathVariable Integer id_aula)  {
         return aulaService.aulaXid(id_aula);

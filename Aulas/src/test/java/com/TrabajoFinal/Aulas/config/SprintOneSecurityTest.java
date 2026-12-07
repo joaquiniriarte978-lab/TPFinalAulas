@@ -66,6 +66,8 @@ class SprintOneSecurityTest {
                     .andExpect(status().isForbidden());
             mvc.perform(delete(path + "/7").with(user("test").roles(rol))).andExpect(status().isForbidden());
         }
+        mvc.perform(post("/api/aulas/cargar-plano").with(user("test").roles(rol)))
+                .andExpect(status().isForbidden());
         verifyNoInteractions(usuarios, aulas, materias);
     }
 

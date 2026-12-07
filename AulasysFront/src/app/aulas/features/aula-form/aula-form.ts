@@ -13,6 +13,7 @@ import {
 } from '@angular/forms/signals';
 import { AulaClient } from '../../data-access/aula-client';
 import { TIPOS_AULA, TipoAula } from '../../data-access/aula';
+import { espaciosDePiso } from '../../../plano/data-access/plano-espacios';
 import { ROUTE_COMMANDS } from '../../../app.route.segments';
 import { FieldError } from '../../../shared/field-error/field-error';
 import { NotificationService } from '../../../shared/notification.service';
@@ -42,6 +43,8 @@ export default class AulaForm implements OnInit {
 
   protected readonly id = this.route.snapshot.paramMap.get('id');
   protected readonly tipos = TIPOS_AULA;
+  protected readonly espaciosPlantaBaja = espaciosDePiso('PB');
+  protected readonly espaciosPrimerPiso = espaciosDePiso('PA');
   protected readonly error = signal('');
   protected readonly submitting = signal(false);
 
@@ -50,6 +53,7 @@ export default class AulaForm implements OnInit {
     capacidad: 30,
     tipo: 'AULA' as TipoAula,
     equipamiento: '',
+    codigoPlano: '',
   });
 
   protected readonly aulaForm = form(
@@ -79,6 +83,14 @@ export default class AulaForm implements OnInit {
       );
       required(path.tipo, { message: 'Completá este campo.' });
       maxLength(path.equipamiento, 255, { message: 'Máximo 255 caracteres.' });
+      validate(path.codigoPlano, ({ value }) => {
+        const codigo = value().trim();
+        if (!codigo) return undefined;
+        const ocupada = this.aulaDeEspacio(codigo);
+        return ocupada
+          ? { kind: 'planoOcupado', message: 'Ese espacio del plano ya está asignado a otra aula.' }
+          : undefined;
+      });
     },
     {
       submission: {
@@ -91,6 +103,7 @@ export default class AulaForm implements OnInit {
             ...value,
             nombre: value.nombre.trim(),
             equipamiento: value.equipamiento.trim() || null,
+            codigoPlano: value.codigoPlano.trim() || null,
           };
 
           const request$ = this.id
@@ -124,10 +137,16 @@ export default class AulaForm implements OnInit {
             capacidad: aula.capacidad,
             tipo: aula.tipo,
             equipamiento: aula.equipamiento ?? '',
+            codigoPlano: aula.codigoPlano ?? '',
           }),
         error: (err) => this.error.set(mensajeError(err)),
       });
     }
+  }
+
+  aulaDeEspacio(codigoPlano: string) {
+    const idActual = this.id ? Number(this.id) : null;
+    return this.aulas().find((a) => a.id !== idActual && a.codigoPlano === codigoPlano) ?? null;
   }
 
   cancelar() {

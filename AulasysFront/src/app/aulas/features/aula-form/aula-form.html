@@ -31,6 +31,35 @@
       </div>
     </div>
 
+    <label for="aula-plano">Ubicación en el plano <span class="muted">(opcional)</span></label>
+    <select id="aula-plano" [formField]="aulaForm.codigoPlano">
+      <option value="">Sin ubicación en el plano</option>
+      <optgroup label="Planta baja">
+        @for (espacio of espaciosPlantaBaja; track espacio.codigoPlano) {
+          @let asignada = aulaDeEspacio(espacio.codigoPlano);
+          <option [value]="espacio.codigoPlano" [disabled]="!!asignada">
+            {{ espacio.nombreSugerido }} ({{ espacio.superficie }}){{
+              asignada ? ' — asignado a ' + asignada.nombre : ''
+            }}
+          </option>
+        }
+      </optgroup>
+      <optgroup label="Primer piso">
+        @for (espacio of espaciosPrimerPiso; track espacio.codigoPlano) {
+          @let asignada = aulaDeEspacio(espacio.codigoPlano);
+          <option [value]="espacio.codigoPlano" [disabled]="!!asignada">
+            {{ espacio.nombreSugerido }} ({{ espacio.superficie }}){{
+              asignada ? ' — asignado a ' + asignada.nombre : ''
+            }}
+          </option>
+        }
+      </optgroup>
+    </select>
+    <small class="field-hint">
+      Dejalo sin ubicación si es un espacio nuevo fuera del plano; se podrá reservar igualmente.
+    </small>
+    <app-field-error [field]="aulaForm.codigoPlano" />
+
     <label for="aula-equipo">Equipamiento <span class="muted">(opcional)</span></label>
     <textarea
       id="aula-equipo"

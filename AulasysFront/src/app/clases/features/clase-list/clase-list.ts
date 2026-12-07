@@ -1,10 +1,12 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { ClaseClient } from '../../data-access/clase-client';
 import { MateriaClient } from '../../../materias/data-access/materia-client';
 import { AulaClient } from '../../../aulas/data-access/aula-client';
 import { Clase } from '../../data-access/clase';
 import { AuthService } from '../../../auth/data-access/auth.service';
+import { ROUTE_COMMANDS } from '../../../app.route.segments';
 import { NotificationService } from '../../../shared/notification.service';
 import { mensajeError } from '../../../shared/error-message';
 
@@ -37,6 +39,7 @@ export default class ClaseList implements OnInit {
   private readonly client = inject(ClaseClient);
   private readonly materiaClient = inject(MateriaClient);
   private readonly aulaClient = inject(AulaClient);
+  private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   private readonly notifications = inject(NotificationService);
 
@@ -186,5 +189,19 @@ export default class ClaseList implements OnInit {
     this.aula.set(this.initialValues.aula);
     this.soloFavoritas.set(false);
     this.buscar();
+  }
+
+  tieneUbicacionEnPlano(clase: Clase): boolean {
+    return !!this.aulas().find((a) => a.id === clase.aulaId)?.codigoPlano;
+  }
+
+  verEnPlano(clase: Clase) {
+    this.router.navigate(ROUTE_COMMANDS.plano, {
+      queryParams: {
+        aula: clase.aulaId,
+        fecha: clase.fecha,
+        inicio: clase.horaInicio.slice(0, 5),
+      },
+    });
   }
 }

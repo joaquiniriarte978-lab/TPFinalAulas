@@ -10,6 +10,7 @@ export const ROUTE_SEGMENTS = {
   reservas: 'reservas',
   avisos: 'avisos',
   clases: 'clases',
+  plano: 'plano',
   accessDenied: 'sin-acceso',
   mapa: 'mapa',
   mesas: 'mesas',
@@ -44,5 +45,6 @@ export const ROUTE_COMMANDS = {
   nuevoAviso: [`/${ROUTE_SEGMENTS.avisos}`, ROUTE_SEGMENTS.nuevo],
   editarAviso: (id: string | number) => [`/${ROUTE_SEGMENTS.avisos}`, id],
   clases: [`/${ROUTE_SEGMENTS.clases}`],
+  plano: [`/${ROUTE_SEGMENTS.plano}`],
   accessDenied: [`/${ROUTE_SEGMENTS.accessDenied}`],
 } as const;

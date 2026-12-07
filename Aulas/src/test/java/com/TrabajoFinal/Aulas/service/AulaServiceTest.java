@@ -174,4 +174,39 @@ class AulaServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.modificarAula(4, cambios));
         verify(aulas, never()).save(any());
     }
+
+    @Test
+    void permiteCrearAulaSinUbicacionEnElPlano() {
+        Aula nueva = new Aula(null, "Aula Anexo", 30, Tipo.AULA, "Pizarrón", "   ");
+
+        Aula guardada = service.guardarAula(nueva);
+
+        assertNull(guardada.getCodigoPlano());
+        verify(aulas).save(nueva);
+    }
+
+    @Test
+    void noPermiteAsignarElMismoEspacioDelPlanoAOtraAula() {
+        Aula conPlano = new Aula(null, "Aula Nueva", 30, Tipo.AULA, null, "pb-aula-01");
+        when(aulas.existsByCodigoPlanoIgnoreCase("PB-AULA-01")).thenReturn(true);
+
+        assertThrows(IllegalArgumentException.class, () -> service.guardarAula(conPlano));
+        verify(aulas, never()).save(any());
+    }
+
+    @Test
+    void cargarAulasPlanoVinculaExistentesPorNombreYCreaLasFaltantes() {
+        Aula aula01Existente = new Aula(10, "Aula 01", 36, Tipo.AULA, "Proyector", null);
+        when(aulas.findByNombreIgnoreCase(anyString()))
+                .thenAnswer(
+                        call ->
+                                "Aula 01".equals(call.getArgument(0))
+                                        ? Optional.of(aula01Existente)
+                                        : Optional.empty());
+
+        service.cargarAulasPlano();
+
+        assertEquals("PB-AULA-01", aula01Existente.getCodigoPlano());
+        verify(aulas, atLeastOnce()).save(aula01Existente);
+    }
 }
