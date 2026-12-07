@@ -1,3 +1,9 @@
+.heading-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .aula-filters {
   display: grid;
   grid-template-columns: 1fr 1.2fr 0.8fr 1fr auto;

@@ -94,6 +94,17 @@ export default class AulaList implements OnInit {
     this.router.navigate(ROUTE_COMMANDS.nuevaAula);
   }
 
+  irAlPlano() {
+    this.router.navigate(ROUTE_COMMANDS.plano);
+  }
+
+  irAlPlanoAula(aula: Aula) {
+    if (!aula.codigoPlano) return;
+    this.router.navigate(ROUTE_COMMANDS.plano, {
+      queryParams: { espacio: aula.codigoPlano },
+    });
+  }
+
   irAEditar(aula: Aula) {
     this.router.navigate(ROUTE_COMMANDS.editarAula(aula.id));
   }

@@ -309,6 +309,11 @@
             {{ c.favorita ? 'En favoritas' : 'Marcar favorita' }}
           </button>
         }
+        @if (tieneUbicacionEnPlano(c)) {
+          <button class="button secondary" type="button" (click)="verEnPlano(c)">
+            Ubicar en el plano
+          </button>
+        }
         <button class="button secondary" type="button" (click)="detail.set(null)">Cerrar</button>
       </div>
     </div>

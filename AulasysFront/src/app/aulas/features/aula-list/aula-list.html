@@ -5,11 +5,16 @@
       <p>{{ aulas().length }} espacios registrados</p>
     }
   </div>
-  @if (auth.isAdmin()) {
-    <button class="button primary" (click)="irANueva()">
-      <span aria-hidden="true">＋</span> Nueva aula
+  <div class="heading-actions">
+    <button type="button" class="button secondary" (click)="irAlPlano()">
+      Ver plano del edificio
     </button>
-  }
+    @if (auth.isAdmin()) {
+      <button class="button primary" (click)="irANueva()">
+        <span aria-hidden="true">＋</span> Nueva aula
+      </button>
+    }
+  </div>
 </div>
 
 @if (error()) {
@@ -95,9 +100,7 @@
             <th scope="col">Tipo</th>
             <th scope="col">Capacidad</th>
             <th scope="col">Equipamiento</th>
-            @if (puedeVerMapa()) {
-              <th scope="col" class="align-right">Acciones</th>
-            }
+            <th scope="col" class="align-right">Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -121,9 +124,21 @@
               <td data-label="Equipamiento" class="equipment">
                 {{ aula.equipamiento || 'Sin equipamiento indicado' }}
               </td>
-              @if (puedeVerMapa()) {
-                <td data-label="Acciones">
-                  <div class="row-actions">
+              <td data-label="Acciones">
+                <div class="row-actions">
+                  @if (aula.codigoPlano) {
+                    <button
+                      type="button"
+                      class="button subtle"
+                      [attr.aria-label]="'Ubicar ' + aula.nombre + ' en el plano'"
+                      (click)="irAlPlanoAula(aula)"
+                    >
+                      Plano
+                    </button>
+                  } @else if (!puedeVerMapa()) {
+                    <span class="muted">Fuera del plano</span>
+                  }
+                  @if (puedeVerMapa()) {
                     <button
                       class="button subtle"
                       [attr.aria-label]="'Ver mapa de ' + aula.nombre"
@@ -154,9 +169,9 @@
                         Eliminar
                       </button>
                     }
-                  </div>
-                </td>
-              }
+                  }
+                </div>
+              </td>
             </tr>
           }
         </tbody>
