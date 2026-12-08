@@ -64,13 +64,11 @@ public class ReservaService {
         if (!agenda.vigente(c, dto.getFecha()))
             throw new IllegalArgumentException("La fecha está fuera de la cursada.");
         agenda.validar(c, a, dto.getHoraInicio(), dto.getHoraFin());
-        // Si la comisión tiene varios tomos ese día, la reserva reemplaza al que se superpone.
-        List<ClaseFija> delDia =
+        // La reserva solo reemplaza al tomo de la clase fija con el que se superpone.
+        // Si no se superpone con ninguno, es una clase extra y no libera ninguna aula.
+        ClaseFija cf =
                 clases.findByComisionId(c.getId()).stream()
                         .filter(f -> agenda.ocurre(f, dto.getFecha()))
-                        .toList();
-        ClaseFija cf =
-                delDia.stream()
                         .filter(
                                 f ->
                                         agenda.solapa(
@@ -79,7 +77,7 @@ public class ReservaService {
                                                 f.getHoraInicio(),
                                                 f.getHoraFin()))
                         .findFirst()
-                        .orElse(delDia.isEmpty() ? null : delDia.getFirst());
+                        .orElse(null);
         ClaseFijaLiberada anterior = r.getId() == null ? null : liberacionDe(r);
         ClaseFijaLiberada nueva = null;
         boolean mantener = Boolean.TRUE.equals(dto.getMantenerClaseFija());

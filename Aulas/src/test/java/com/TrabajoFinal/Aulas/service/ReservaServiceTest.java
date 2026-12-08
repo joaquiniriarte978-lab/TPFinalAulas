@@ -252,6 +252,23 @@ class ReservaServiceTest {
     }
 
     @Test
+    void reservaQueNoSeSuperponeConLaClaseFijaNoLaLibera() {
+        fija();
+        var r =
+                service.hacerReserva(
+                        pedido(propia, destino, lunes, "11:00", "13:00", false),
+                        "ana@test.com",
+                        false);
+        assertTrue(liberaciones.findByReservaId(r.getId()).isEmpty());
+        assertEquals(0, liberaciones.count());
+        var aulasDelDia =
+                consulta.listar(lunes, null, null).stream()
+                        .map(ClasesController.Clase::aulaId)
+                        .toList();
+        assertEquals(List.of(original.getId(), destino.getId()), aulasDelDia);
+    }
+
+    @Test
     void destinoOcupadoRevierteReservaYLiberacion() {
         fija();
         crear(ajena, destino, lunes, false);
