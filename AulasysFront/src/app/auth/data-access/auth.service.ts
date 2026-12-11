@@ -1,7 +1,7 @@
 import { computed, inject, Service, signal } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { tap } from 'rxjs';
+import { switchMap, tap } from 'rxjs';
 import { Usuario } from '../../usuarios/data-access/usuario';
 import { ROUTE_COMMANDS } from '../../app.route.segments';
 
@@ -15,24 +15,23 @@ export class AuthService {
   readonly user = this.currentUser.asReadonly();
   readonly isAdmin = computed(() => this.user()?.rol === 'ADMIN');
 
-  private readonly credentials = signal<string | null>(null);
-  readonly authorization = this.credentials.asReadonly();
+  private readonly accessToken = signal<string | null>(null);
+  readonly token = this.accessToken.asReadonly();
 
   readonly notice = signal('');
 
   login(username: string, password: string) {
-    const authorization = `Basic ${btoa(`${username.trim()}:${password}`)}`;
-    return this.http
-      .get<Usuario>('/api/usuarios/me', {
-        headers: new HttpHeaders({ Authorization: authorization }),
-      })
-      .pipe(
-        tap((user) => {
-          this.credentials.set(authorization);
-          this.currentUser.set(user);
-          this.notice.set('');
-        }),
-      );
+    return this.http.post<{ token: string }>('/api/auth/login', { username: username.trim(), password }).pipe(
+      switchMap(({ token }) =>
+        this.http.get<Usuario>('/api/usuarios/me', { headers: { Authorization: `Bearer ${token}` } }).pipe(
+          tap((user) => {
+            this.accessToken.set(token);
+            this.currentUser.set(user);
+            this.notice.set('');
+          }),
+        ),
+      ),
+    );
   }
 
   updateCurrentUser(user: Usuario) {
@@ -40,7 +39,7 @@ export class AuthService {
   }
 
   logout(message = '') {
-    this.credentials.set(null);
+    this.accessToken.set(null);
     this.currentUser.set(null);
     this.notice.set(message);
     this.router.navigate(ROUTE_COMMANDS.login);

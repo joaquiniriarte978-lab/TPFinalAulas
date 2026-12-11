@@ -16,15 +16,10 @@ const AuthService = {
 
 
   async login(username, password) {
-    const token = btoa(`${username}:${password}`);
-
-
-    const response = await fetch(`${API_BASE_URL}/api/aulas`, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Basic ${token}`,
-        'Content-Type':  'application/json',
-      },
+    const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
     });
 
     if (response.status === 401) {
@@ -36,12 +31,12 @@ const AuthService = {
     if (!response.ok) {
       throw new Error(`Error del servidor (${response.status}). Intentá de nuevo.`);
     }
-
+    const { token } = await response.json();
 
     const perfilResponse = await fetch(`${API_BASE_URL}/api/usuarios/me`, {
       method: 'GET',
       headers: {
-        'Authorization': `Basic ${token}`,
+        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
     });
@@ -69,7 +64,12 @@ const AuthService = {
 
   getSession() {
     try {
-      return JSON.parse(sessionStorage.getItem(this.SESSION_KEY));
+      const session = JSON.parse(sessionStorage.getItem(this.SESSION_KEY));
+      if (session && session.token?.split('.').length !== 3) {
+        this.logout();
+        return null;
+      }
+      return session;
     } catch {
       return null;
     }
@@ -92,7 +92,7 @@ const AuthService = {
   getAuthHeader() {
     const session = this.getSession();
     if (!session) return {};
-    return { 'Authorization': `Basic ${session.token}` };
+    return { 'Authorization': `Bearer ${session.token}` };
   },
 };
 

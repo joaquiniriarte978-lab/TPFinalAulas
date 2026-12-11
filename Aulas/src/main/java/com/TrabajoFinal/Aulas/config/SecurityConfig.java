@@ -2,27 +2,36 @@ package com.TrabajoFinal.Aulas.config;
 
 import jakarta.servlet.http.HttpServletResponse;
 
+import com.TrabajoFinal.Aulas.service.JwtService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 public class SecurityConfig {
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService tokens) throws Exception {
         return http.csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(
                         auth ->
                                 auth.requestMatchers("/", "/index.html", "/css/**", "/js/**")
                                         .permitAll()
                                         .requestMatchers("/publico")
+                                        .permitAll()
+                                        .requestMatchers(HttpMethod.POST, "/api/auth/login")
                                         .permitAll()
                                         .requestMatchers(HttpMethod.GET, "/api/recursos")
                                         .hasAnyRole("ADMIN", "USER")
@@ -124,21 +133,13 @@ public class SecurityConfig {
                                         .permitAll()
                                         .anyRequest()
                                         .authenticated())
-                .httpBasic(
-                        basic ->
-                                basic.authenticationEntryPoint(
-                                        (request, response, authException) -> {
-                                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                                            response.setContentType(
-                                                    "application/json;charset=UTF-8");
-                                            response.getWriter()
-                                                    .write(
-                                                            "{\"message\":\"Usuario o contraseña"
-                                                                + " incorrectos.\"}");
-                                        }))
+                .oauth2ResourceServer(server -> server.jwt(jwt -> jwt
+                        .decoder(tokens.getDecoder())
+                        .jwtAuthenticationConverter(tokens::autenticar)))
                 .exceptionHandling(
                         errors ->
-                                errors.accessDeniedHandler(
+                                errors.authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint())
+                                        .accessDeniedHandler(
                                         (request, response, exception) -> {
                                             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                                             response.setContentType(
@@ -151,6 +152,18 @@ public class SecurityConfig {
                 .sessionManagement(
                         session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .build();
+    }
+
+    @Bean
+    public AuthenticationManager authenticationManager(UserDetailsService usuarios, PasswordEncoder encoder) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(usuarios);
+        provider.setPasswordEncoder(encoder);
+        return new ProviderManager(provider);
+    }
+
+    @Bean
+    public JwtService jwtService(UserDetailsService usuarios, @Value("${aulas.jwt.secret:}") String secreto) {
+        return new JwtService(usuarios, secreto);
     }
 
     @Bean
