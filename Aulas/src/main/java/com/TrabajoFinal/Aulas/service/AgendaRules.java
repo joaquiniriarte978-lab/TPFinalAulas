@@ -20,7 +20,6 @@ public class AgendaRules {
     private final ClaseFijaLiberadaRepository liberaciones;
     private final Clock clock;
 
-    // Todos los cambios de agenda toman los mismos bloqueos, en orden, antes de validar.
     public void bloquear() {
         aulas.bloquearAgenda();
     }
@@ -104,30 +103,21 @@ public class AgendaRules {
             Integer reservaExcluida,
             Integer claseExcluida,
             boolean validandoClaseFija) {
-        for (Reserva r : reservas.findByFecha(fecha)) {
-            if (Objects.equals(r.getId(), reservaExcluida)
-                    || r.getEstadoReserva() != EstadoReserva.RESERVADA) continue;
-            boolean mismaAula = r.getAula().getId().equals(a.getId());
-            boolean mismaComision = r.getComision().getId().equals(c.getId());
-            // Una reserva de la propia comisión en otra aula ("mantener clase fija") es válida.
-            if (validandoClaseFija && mismaComision && !mismaAula) continue;
-            if ((mismaAula || mismaComision)
-                    && solapa(inicio, fin, r.getHoraInicio(), r.getHoraFin()))
-                throw new IllegalArgumentException(
-                        "El aula o la comisión ya tiene una reserva en ese horario.");
-        }
-        for (ClaseFija cf : clases.findAll()) {
-            if (Objects.equals(cf.getId(), claseExcluida)
-                    || !ocurre(cf, fecha)
-                    || liberada(cf, fecha)) continue;
-            if ((cf.getAula().getId().equals(a.getId())
-                            || cf.getComision().getId().equals(c.getId()))
-                    && solapa(inicio, fin, cf.getHoraInicio(), cf.getHoraFin()))
+        if (reservas.haySuperposicion(a.getId(), c.getId(), fecha, inicio, fin,
+                reservaExcluida, !validandoClaseFija))
+            throw new IllegalArgumentException(
+                    "El aula o la comisión ya tiene una reserva en ese horario.");
+        if (fecha.getDayOfWeek() == DayOfWeek.SUNDAY) return;
+        for (var cf : clases.listarVigentes(dia(fecha), fecha)) {
+            if (Objects.equals(cf.id(), claseExcluida)) continue;
+            if ((cf.aulaId().equals(a.getId())
+                            || cf.comisionId().equals(c.getId()))
+                    && solapa(inicio, fin, cf.bloque().getHoraInicio(), cf.bloque().getHoraFin()))
                 throw new IllegalArgumentException(
                         "El aula o la comisión tiene una clase fija en ese horario.");
             if (validandoClaseFija
-                    && cf.getComision().getProfesor().getId().equals(c.getProfesor().getId())
-                    && solapa(inicio, fin, cf.getHoraInicio(), cf.getHoraFin()))
+                    && cf.profesorId().equals(c.getProfesor().getId())
+                    && solapa(inicio, fin, cf.bloque().getHoraInicio(), cf.bloque().getHoraFin()))
                 throw new IllegalArgumentException(
                         "El profesor ya tiene una clase fija en ese horario.");
         }

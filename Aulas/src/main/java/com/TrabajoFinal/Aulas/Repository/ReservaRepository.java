@@ -2,6 +2,7 @@ package com.TrabajoFinal.Aulas.Repository;
 
 import com.TrabajoFinal.Aulas.model.Reserva;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,7 +12,18 @@ import java.time.LocalTime;
 import java.util.List;
 
 public interface ReservaRepository extends JpaRepository<Reserva, Integer> {
+    @EntityGraph(attributePaths = {"aula", "comision.materia", "comision.profesor.usuario"})
     List<Reserva> findByFecha(LocalDate fecha);
+
+    @Query("""
+        SELECT COUNT(r) > 0 FROM Reserva r
+        WHERE r.fecha = :fecha AND r.estadoReserva = 'RESERVADA'
+          AND r.horaInicio < :fin AND r.horaFin > :inicio
+          AND (:excluida IS NULL OR r.id <> :excluida)
+          AND (r.aula.id = :aula OR (:incluirComision = true AND r.comision.id = :comision))
+        """)
+    boolean haySuperposicion(Integer aula, Integer comision, LocalDate fecha, LocalTime inicio,
+                             LocalTime fin, Integer excluida, boolean incluirComision);
 
     List<Reserva> findByComisionId(Integer comisionId);
 

@@ -27,7 +27,8 @@ public class ReservaService {
 
     @Transactional
     public Reserva hacerReserva(ReservaRequestDTO dto, String email, boolean admin) {
-        agenda.bloquear();
+        aulas.bloquearPorId(dto.getId_aula());
+        comisiones.bloquearPorId(dto.getId_comision());
         return guardar(new Reserva(), dto, email, admin);
     }
 

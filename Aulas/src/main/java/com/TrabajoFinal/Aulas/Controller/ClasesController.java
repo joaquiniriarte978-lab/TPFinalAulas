@@ -1,7 +1,7 @@
 package com.TrabajoFinal.Aulas.Controller;
 
 import com.TrabajoFinal.Aulas.Repository.*;
-import com.TrabajoFinal.Aulas.model.ClaseFija;
+import com.TrabajoFinal.Aulas.Dtos.comisionDTO.ClaseEnAgendaDTO;
 import com.TrabajoFinal.Aulas.service.AgendaRules;
 import com.TrabajoFinal.Aulas.service.ClaseFavoritaService;
 
@@ -52,7 +52,7 @@ public class ClasesController {
             Authentication authentication) {
         Set<Integer> favoritasIds = favoritasDe(authentication);
         return clasesDelDia(
-                clases.findAll(), fecha, materiaId, aulaId, soloFavoritas, favoritasIds);
+                fecha, materiaId, aulaId, soloFavoritas, favoritasIds);
     }
 
     @GetMapping("/semana")
@@ -64,13 +64,11 @@ public class ClasesController {
             @RequestParam(defaultValue = "false") boolean soloFavoritas,
             Authentication authentication) {
         LocalDate lunes = desde.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        List<ClaseFija> fijas = clases.findAll();
         Set<Integer> favoritasIds = favoritasDe(authentication);
         List<Clase> result = new ArrayList<>();
         for (int i = 0; i < 6; i++) {
             result.addAll(
                     clasesDelDia(
-                            fijas,
                             lunes.plusDays(i),
                             materiaId,
                             aulaId,
@@ -105,30 +103,20 @@ public class ClasesController {
     }
 
     private List<Clase> clasesDelDia(
-            List<ClaseFija> fijas,
             LocalDate fecha,
             Integer materiaId,
             Integer aulaId,
             boolean soloFavoritas,
             Set<Integer> favoritasIds) {
         List<Clase> result = new ArrayList<>();
-        for (var cf : fijas)
-            if (agenda.ocurre(cf, fecha) && !agenda.liberada(cf, fecha)) {
-                var c = cf.getComision();
-                result.add(
-                        new Clase(
-                                c.getId(),
-                                c.getMateria().getId(),
-                                c.getMateria().getNombre(),
-                                c.getProfesor().getUsuario().getNombre(),
-                                cf.getAula().getId(),
-                                cf.getAula().getNombre(),
-                                fecha,
-                                cf.getHoraInicio(),
-                                cf.getHoraFin(),
-                                "CLASE_FIJA",
-                                favoritasIds.contains(c.getId())));
-            }
+        List<ClaseEnAgendaDTO> fijas = fecha.getDayOfWeek() == DayOfWeek.SUNDAY
+                ? List.of() : clases.listarVigentes(agenda.dia(fecha), fecha);
+        for (var cf : fijas) {
+            result.add(new Clase(
+                    cf.comisionId(), cf.materiaId(), cf.materiaNombre(), cf.profesorNombre(),
+                    cf.aulaId(), cf.aulaNombre(), fecha, cf.bloque().getHoraInicio(),
+                    cf.bloque().getHoraFin(), "CLASE_FIJA", favoritasIds.contains(cf.comisionId())));
+        }
         for (var r : reservas.findByFecha(fecha)) {
             var c = r.getComision();
             result.add(

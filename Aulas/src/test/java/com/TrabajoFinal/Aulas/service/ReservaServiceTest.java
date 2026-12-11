@@ -405,18 +405,28 @@ class ReservaServiceTest {
 
     @Test
     void dosSolicitudesSimultaneasNoDuplicanOcupacion() throws Exception {
+        verificarColision(propia, destino, ajena, destino);
+    }
+
+    @Test
+    void unaComisionNoReservaDosAulasALaMismaHora() throws Exception {
+        verificarColision(propia, original, propia, destino);
+    }
+
+    private void verificarColision(Comision primera, Aula aulaPrimera, Comision segunda, Aula aulaSegunda)
+            throws Exception {
         var ready = new CountDownLatch(2);
         var go = new CountDownLatch(1);
         try (var pool = Executors.newFixedThreadPool(2)) {
             var futures = new ArrayList<Future<Boolean>>();
-            for (var c : List.of(propia, ajena))
+            for (var pedido : List.of(Map.entry(primera, aulaPrimera), Map.entry(segunda, aulaSegunda)))
                 futures.add(
                         pool.submit(
                                 () -> {
                                     ready.countDown();
                                     assertTrue(go.await(5, TimeUnit.SECONDS));
                                     try {
-                                        crear(c, destino, lunes, false);
+                                        crear(pedido.getKey(), pedido.getValue(), lunes, false);
                                         return true;
                                     } catch (IllegalArgumentException conflicto) {
                                         return false;
