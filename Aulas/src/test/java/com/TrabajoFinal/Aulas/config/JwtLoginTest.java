@@ -78,6 +78,16 @@ class JwtLoginTest {
     }
 
     @Test
+    void elTokenDeUnaCuentaEliminadaPierdeAccesoAlPerfil() throws Exception {
+        Usuario usuario = usuarios.save(new Usuario(null, "Ana", "ana@test.com", encoder.encode("Prueba123"), Rol.ALUMNO));
+        String token = login(usuario.getEmail(), "Prueba123");
+        mvc.perform(get("/api/usuarios/me").header("Authorization", token)).andExpect(status().isOk());
+        usuarios.delete(usuario);
+        usuarios.flush();
+        mvc.perform(get("/api/usuarios/me").header("Authorization", token)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void elInvitadoPuedeIngresarPeroNoAdministrarUsuarios() throws Exception {
         String token = login("invitado", "invitado");
         comprobarDuracion(token, 30);
