@@ -3,9 +3,12 @@ package com.TrabajoFinal.Aulas.config;
 import com.TrabajoFinal.Aulas.Repository.UsuarioRepository;
 import com.TrabajoFinal.Aulas.model.Usuario;
 import com.TrabajoFinal.Aulas.model.enums.Rol;
+import com.TrabajoFinal.Aulas.service.JwtService;
 import com.jayway.jsonpath.JsonPath;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -20,9 +23,11 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -35,6 +40,7 @@ class JwtLoginTest {
     @Autowired MockMvc mvc;
     @Autowired UsuarioRepository usuarios;
     @Autowired PasswordEncoder encoder;
+    @Autowired JwtService tokens;
 
     @DynamicPropertySource
     static void configurarClave(DynamicPropertyRegistry propiedades) {
@@ -74,9 +80,22 @@ class JwtLoginTest {
     @Test
     void elInvitadoPuedeIngresarPeroNoAdministrarUsuarios() throws Exception {
         String token = login("invitado", "invitado");
+        comprobarDuracion(token, 30);
         mvc.perform(get("/api/usuarios/me").header("Authorization", token))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.rol").value("ALUMNO"));
         mvc.perform(get("/api/usuarios").header("Authorization", token)).andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ADMIN, 480", "PROFESOR, 30", "ALUMNO, 30"})
+    void elLoginEmiteElTokenConLaDuracionDelRol(Rol rol, long minutos) throws Exception {
+        Usuario usuario = usuarios.save(new Usuario(null, "Ana", "ana@test.com", encoder.encode("Prueba123"), rol));
+        comprobarDuracion(login(usuario.getEmail(), "Prueba123"), minutos);
+    }
+
+    private void comprobarDuracion(String autorizacion, long minutos) {
+        Jwt token = tokens.getDecoder().decode(autorizacion.substring("Bearer ".length()));
+        assertEquals(Duration.ofMinutes(minutos), Duration.between(token.getIssuedAt(), token.getExpiresAt()));
     }
 
     @Test

@@ -26,6 +26,7 @@ import java.util.Objects;
 public class JwtService {
     private static final String EMISOR = "aulasys";
     private static final Duration DURACION = Duration.ofMinutes(30);
+    private static final Duration DURACION_ADMIN = Duration.ofHours(8);
 
     private final UserDetailsService usuarios;
     private final JwtEncoder encoder;
@@ -53,8 +54,11 @@ public class JwtService {
 
     public String emitir(UserDetails usuario) {
         Instant ahora = Instant.now();
+        boolean esAdmin = usuario.getAuthorities().stream()
+                .anyMatch(permiso -> "ROLE_ADMIN".equals(permiso.getAuthority()));
+        Duration duracion = esAdmin ? DURACION_ADMIN : DURACION;
         JwtClaimsSet.Builder datos = JwtClaimsSet.builder()
-                .issuer(EMISOR).subject(usuario.getUsername()).issuedAt(ahora).expiresAt(ahora.plus(DURACION));
+                .issuer(EMISOR).subject(usuario.getUsername()).issuedAt(ahora).expiresAt(ahora.plus(duracion));
         if (usuario instanceof Usuario cuenta) {
             datos.claim("cuenta", versionCuenta(cuenta));
         }
