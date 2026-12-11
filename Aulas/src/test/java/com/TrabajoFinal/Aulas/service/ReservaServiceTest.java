@@ -508,9 +508,9 @@ class ReservaServiceTest {
                     };
             String fin =
                     switch (turno) {
-                        case MAÑANA -> "13:00";
-                        case TARDE -> "18:00";
-                        case NOCHE -> "23:00";
+                        case MAÑANA -> "10:30";
+                        case TARDE -> "15:30";
+                        case NOCHE -> "20:30";
                     };
             var d = pedido(propia, destino, lunes, inicio, fin, false);
             var r = service.hacerReserva(d, "ana@test.com", false);
@@ -520,8 +520,96 @@ class ReservaServiceTest {
         comisiones.save(propia);
         crear(propia, destino, lunes, false);
         service.hacerReserva(
-                pedido(ajena, destino, lunes, "10:30", "11:30", false), "luis@test.com", false);
+                pedido(ajena, destino, lunes, "11:00", "13:00", false), "luis@test.com", false);
         assertEquals(2, reservas.count());
+    }
+
+    @Test
+    void laReservaDebeUsarUnBloqueFijo() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        service.hacerReserva(
+                                pedido(propia, destino, lunes, "08:30", "13:00", false),
+                                "ana@test.com",
+                                false));
+        assertEquals(0, reservas.count());
+    }
+
+    @Test
+    void noSePuedeCancelarNiEditarUnaReservaEnCurso() {
+        var r =
+                reservas.save(
+                        new Reserva(
+                                null,
+                                propia,
+                                destino,
+                                lunes,
+                                LocalTime.of(4, 0),
+                                LocalTime.of(6, 0),
+                                EstadoReserva.RESERVADA));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.cancelarReserva(r.getId(), "ana@test.com", false));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        service.modificarReserva(
+                                r.getId(),
+                                pedido(propia, destino, lunes.plusDays(1), "08:30", "10:30", false),
+                                "ana@test.com",
+                                false));
+        assertEquals(1, reservas.count());
+    }
+
+    @Test
+    void noSePuedeEditarUnaComisionFinalizada() {
+        var vieja =
+                comisiones.save(
+                        new Comision(
+                                null,
+                                profesor,
+                                materia,
+                                20,
+                                Horario.MAÑANA,
+                                lunes.minusMonths(4),
+                                lunes.minusMonths(1)));
+        var e =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> comisionService.actualizar(vieja.getId(), edicion()));
+        assertTrue(e.getMessage().contains("finalizó"));
+    }
+
+    @Test
+    void alEditarUnaComisionNoSeMuevenLasFechasAlPasado() {
+        var inicio = edicion();
+        inicio.setFechaInicio(lunes.minusDays(5));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> comisionService.actualizar(propia.getId(), inicio));
+        var fin = edicion();
+        fin.setFechaFin(lunes.minusDays(1));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> comisionService.actualizar(propia.getId(), fin));
+    }
+
+    @Test
+    void noSeCambiaProfesorDeUnaComisionConClasesFijas() {
+        fija();
+        var otro =
+                profesores.findAll().stream()
+                        .filter(p -> !p.getId().equals(profesor.getId()))
+                        .findFirst()
+                        .orElseThrow();
+        var d = edicion();
+        d.setId_profesor(otro.getId());
+        var e =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> comisionService.actualizar(propia.getId(), d));
+        assertTrue(e.getMessage().contains("clases fijas"));
     }
 
     @Test

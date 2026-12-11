@@ -38,8 +38,9 @@ public class ReservaService {
         agenda.bloquear();
         Reserva r = listarXId(id);
         permiso(r.getComision(), email, admin);
-        if (agenda.termino(r) || r.getEstadoReserva() != EstadoReserva.RESERVADA)
-            throw new IllegalArgumentException("Solo se pueden modificar reservas activas.");
+        if (agenda.comenzo(r) || r.getEstadoReserva() != EstadoReserva.RESERVADA)
+            throw new IllegalArgumentException(
+                    "Solo se pueden modificar reservas que todavía no comenzaron.");
         return guardar(r, dto, email, admin);
     }
 
@@ -64,6 +65,7 @@ public class ReservaService {
             throw new IllegalArgumentException("La reserva debe comenzar en el futuro.");
         if (!agenda.vigente(c, dto.getFecha()))
             throw new IllegalArgumentException("La fecha está fuera de la cursada.");
+        BloqueHorario.buscar(dto.getHoraInicio(), dto.getHoraFin());
         agenda.validar(c, a, dto.getHoraInicio(), dto.getHoraFin());
         // La reserva solo reemplaza al tomo de la clase fija con el que se superpone.
         // Si no se superpone con ninguno, es una clase extra y no libera ninguna aula.
@@ -223,6 +225,9 @@ public class ReservaService {
         permiso(r.getComision(), email, admin);
         if (agenda.termino(r) || r.getEstadoReserva() != EstadoReserva.RESERVADA)
             throw new IllegalArgumentException("La reserva ya finalizó.");
+        if (agenda.comenzo(r))
+            throw new IllegalArgumentException(
+                    "No se puede cancelar una reserva que ya comenzó.");
         var l = liberacionDe(r);
         if (l != null) {
             restaurar(l, id);
@@ -274,7 +279,7 @@ public class ReservaService {
         d.setProfesorNombre(r.getComision().getProfesor().getUsuario().getNombre());
         d.setEstadoReserva(agenda.termino(r) ? EstadoReserva.FINALIZADA : r.getEstadoReserva());
         d.setPropia(r.getComision().getProfesor().getUsuario().getEmail().equals(email));
-        d.setEditable((admin || d.isPropia()) && !agenda.termino(r));
+        d.setEditable((admin || d.isPropia()) && !agenda.comenzo(r));
         return d;
     }
 }

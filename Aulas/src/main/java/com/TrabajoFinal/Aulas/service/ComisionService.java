@@ -52,7 +52,10 @@ public class ComisionService {
     @Transactional
     public Comision actualizar(Integer id, ComisionRequestDTO dto) {
         agenda.bloquear();
-        return guardarDatos(listarPorId(id), dto);
+        Comision c = listarPorId(id);
+        if (c.getFechaFin().isBefore(agenda.hoy()))
+            throw new IllegalArgumentException("No se puede editar una comisión que ya finalizó.");
+        return guardarDatos(c, dto);
     }
 
     private Comision guardarDatos(Comision c, ComisionRequestDTO dto) {
@@ -73,21 +76,32 @@ public class ComisionService {
                 || profesor.getMaterias().stream()
                         .noneMatch(m -> m.getId().equals(materia.getId())))
             throw new IllegalArgumentException("El profesor debe tener asignada esa materia.");
-        if (c.getId() == null && dto.getFechaInicio().isBefore(agenda.hoy()))
+        if ((c.getId() == null || !dto.getFechaInicio().equals(c.getFechaInicio()))
+                && dto.getFechaInicio().isBefore(agenda.hoy()))
             throw new IllegalArgumentException(
                     "La fecha de inicio de la comisión no puede ser anterior a hoy.");
+        if (c.getId() != null
+                && !dto.getFechaFin().equals(c.getFechaFin())
+                && dto.getFechaFin().isBefore(agenda.hoy()))
+            throw new IllegalArgumentException(
+                    "La fecha de fin de la comisión no puede ser anterior a hoy.");
         if (dto.getFechaFin().isBefore(dto.getFechaInicio().plusMonths(2))
                 || dto.getFechaFin().isAfter(dto.getFechaInicio().plusMonths(6)))
             throw new IllegalArgumentException("La cursada debe durar entre 2 y 6 meses.");
+        boolean cambiaProfesorOMateria =
+                c.getId() != null
+                        && (!c.getProfesor().getId().equals(profesor.getId())
+                                || !c.getMateria().getId().equals(materia.getId()));
+        if (cambiaProfesorOMateria && clases.countByComisionId(c.getId()) > 0)
+            throw new IllegalArgumentException(
+                    "No se puede cambiar profesor o materia mientras tenga clases fijas.");
         var futuras =
                 c.getId() == null
                         ? List.<Reserva>of()
                         : reservas.findByComisionId(c.getId()).stream()
                                 .filter(r -> !agenda.termino(r))
                                 .toList();
-        if (!futuras.isEmpty()
-                && (!c.getProfesor().getId().equals(profesor.getId())
-                        || !c.getMateria().getId().equals(materia.getId())))
+        if (!futuras.isEmpty() && cambiaProfesorOMateria)
             throw new IllegalArgumentException(
                     "No se puede cambiar profesor o materia mientras haya reservas futuras.");
         c.setProfesor(profesor);
