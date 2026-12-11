@@ -9,11 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.TrabajoFinal.Aulas.Controller.ClasesController;
 import com.TrabajoFinal.Aulas.Repository.ClaseFijaRepository;
 import com.TrabajoFinal.Aulas.Repository.ReservaRepository;
-import com.TrabajoFinal.Aulas.model.*;
+import com.TrabajoFinal.Aulas.Dtos.comisionDTO.ClaseEnAgendaDTO;
 import com.TrabajoFinal.Aulas.model.enums.BloqueHorario;
 import com.TrabajoFinal.Aulas.model.enums.DiaSemana;
-import com.TrabajoFinal.Aulas.model.enums.Rol;
-import com.TrabajoFinal.Aulas.model.enums.Tipo;
 import com.TrabajoFinal.Aulas.service.AgendaRules;
 import com.TrabajoFinal.Aulas.service.ClaseFavoritaService;
 import com.TrabajoFinal.Aulas.service.CustomUserDetailsService;
@@ -78,13 +76,12 @@ class ClaseFavoritaSecurityTest {
     @Test
     void elFiltroSoloFavoritasDevuelveSoloLasClasesMarcadas() throws Exception {
         LocalDate lunes = LocalDate.of(2026, 10, 19);
-        ClaseFija fav = claseFija(10, "Programación", "Aula 1");
-        ClaseFija otra = claseFija(20, "Matemática", "Aula 2");
+        var fav = claseFija(10, "Programación", "Aula 1");
+        var otra = claseFija(20, "Matemática", "Aula 2");
 
-        when(clases.findAll()).thenReturn(List.of(fav, otra));
+        when(agenda.dia(lunes)).thenReturn(DiaSemana.LUNES);
+        when(clases.listarVigentes(DiaSemana.LUNES, lunes)).thenReturn(List.of(fav, otra));
         when(reservas.findByFecha(lunes)).thenReturn(List.of());
-        when(agenda.ocurre(any(), eq(lunes))).thenReturn(true);
-        when(agenda.liberada(any(), eq(lunes))).thenReturn(false);
         when(favoritas.listarComisionesFavoritas("alu@test.com")).thenReturn(Set.of(10));
 
         mvc.perform(
@@ -98,18 +95,8 @@ class ClaseFavoritaSecurityTest {
                 .andExpect(jsonPath("$[0].favorita").value(true));
     }
 
-    private ClaseFija claseFija(int comisionId, String materiaNombre, String aulaNombre) {
-        Usuario u = new Usuario(1, "Docente", "doc@test.com", "hash", Rol.PROFESOR);
-        Profesor p = new Profesor();
-        p.setId(1);
-        p.setUsuario(u);
-        Materia m = new Materia(comisionId, materiaNombre, false, 2);
-        Aula a = new Aula(comisionId, aulaNombre, 30, Tipo.AULA, null);
-        Comision c = new Comision();
-        c.setId(comisionId);
-        c.setMateria(m);
-        c.setProfesor(p);
-        return new ClaseFija(
-                comisionId, c, a, DiaSemana.LUNES, BloqueHorario.BLOQUE_1);
+    private ClaseEnAgendaDTO claseFija(int comisionId, String materiaNombre, String aulaNombre) {
+        return new ClaseEnAgendaDTO(comisionId, comisionId, comisionId, materiaNombre,
+                1, "Docente", comisionId, aulaNombre, BloqueHorario.BLOQUE_1);
     }
 }
