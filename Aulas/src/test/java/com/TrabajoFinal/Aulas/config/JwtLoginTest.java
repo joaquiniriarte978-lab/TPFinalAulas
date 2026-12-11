@@ -78,6 +78,12 @@ class JwtLoginTest {
     }
 
     @Test
+    void elAdminHardcodeadoPuedeIngresarConSuClave() throws Exception {
+        String token = login("admin", "Usuario1");
+        mvc.perform(get("/api/usuarios").header("Authorization", token)).andExpect(status().isOk());
+    }
+
+    @Test
     void elTokenDeUnaCuentaEliminadaPierdeAccesoAlPerfil() throws Exception {
         Usuario usuario = usuarios.save(new Usuario(null, "Ana", "ana@test.com", encoder.encode("Prueba123"), Rol.ALUMNO));
         String token = login(usuario.getEmail(), "Prueba123");

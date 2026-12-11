@@ -13,15 +13,19 @@ import java.util.Map;
 
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
+    private static final String USUARIO_ADMIN = "admin";
+    private static final String CLAVE_ADMIN = "Usuario1";
     private static final Map<String, String> ROLES_DEMO = Map.of(
-            "admin", "ADMIN", "profesor", "PROFESOR", "alumno", "ALUMNO");
+            "profesor", "PROFESOR", "alumno", "ALUMNO");
     private final UsuarioRepository usuarioRepository;
+    private final String claveAdmin;
     private final String claveInvitado;
     private final String claveDemo;
 
     public CustomUserDetailsService(UsuarioRepository usuarioRepository, PasswordEncoder encoder,
                                     @Value("${aulas.demo.password:}") String passwordDemo) {
         this.usuarioRepository = usuarioRepository;
+        claveAdmin = encoder.encode(CLAVE_ADMIN);
         claveInvitado = encoder.encode("invitado");
         claveDemo = passwordDemo.isBlank() ? null : encoder.encode(passwordDemo);
     }
@@ -29,6 +33,9 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
 
+        if (USUARIO_ADMIN.equals(username)) {
+            return User.withUsername(username).password(claveAdmin).roles("ADMIN").build();
+        }
         if ("invitado".equals(username)) {
             return User.withUsername(username).password(claveInvitado).roles("ALUMNO").build();
         }
