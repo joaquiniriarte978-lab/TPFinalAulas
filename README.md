@@ -302,7 +302,7 @@ Se define además una **jerarquía de roles** (`RoleHierarchy`) donde `ROLE_ADMI
 
 ### 7.4. Usuarios de prueba
 
-Las cuentas de la base ingresan con su correo y contraseña. El botón de invitado permite acceder con los permisos de consulta de ALUMNO. Para una demostración local, la variable opcional `AULAS_DEMO_PASSWORD` habilita los alias `admin`, `profesor` y `alumno` con la clave definida para esa ejecución.
+Las cuentas de la base ingresan con su correo y contraseña. El botón de invitado permite acceder con los permisos de consulta de ALUMNO. El usuario `admin` (contraseña `Usuario1`) es un administrador hardcodeado en `CustomUserDetailsService`. Para una demostración local, la variable opcional `AULAS_DEMO_PASSWORD` habilita los alias `profesor` y `alumno` con la clave definida para esa ejecución.
 
 Para verificar el comportamiento, ejecutá `mvnw.cmd test` en `Aulas` y `npm test -- --watch=false` en `AulasysFront`.
 
