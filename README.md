@@ -21,7 +21,7 @@ El sistema resuelve la asignación y reserva de aulas, y modela tres tipos de us
 - Consultar y depurar el **historial** de reservas.
 - Reportar y gestionar **avisos** sobre el estado de un aula (mantenimiento, problemas, etc.).
 - Editar el perfil propio.
-- Autenticación HTTP Basic con autorización por rol, validada tanto en la API como en la interfaz.
+- Autenticación con JWT y autorización por rol, validada tanto en la API como en la interfaz.
 
 **Reglas de negocio principales:**
 
@@ -85,21 +85,9 @@ El sistema resuelve la asignación y reserva de aulas, y modela tres tipos de us
 
 ### 4.3. Configuración de la aplicación
 
-El archivo `Aulas/src/main/resources/application.properties` debe contener:
+Antes de iniciar Spring Boot, configurá `SPRING_DATASOURCE_USERNAME` y `SPRING_DATASOURCE_PASSWORD` con los datos de una cuenta de MySQL que tenga permisos sobre `gestion_aulas`. La URL local por defecto es `jdbc:mysql://localhost:3306/gestion_aulas`. Si la instancia usa otra dirección, definí `SPRING_DATASOURCE_URL`. En el IDE, estas variables se cargan en la configuración de ejecución del backend.
 
-```properties
-spring.application.name=Aulas
-spring.datasource.url=jdbc:mysql://localhost:3306/gestion_aulas
-spring.datasource.username=root
-spring.datasource.password=TU_PASSWORD_LOCAL
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=true
-spring.jpa.properties.hibernate.format_sql=true
-```
-
-> Reemplazar `TU_PASSWORD_LOCAL` por la contraseña de tu instancia local de MySQL. **No subir contraseñas reales al repositorio.**
->
-> Alternativamente, la conexión puede configurarse con las variables de entorno `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` y `SPRING_DATASOURCE_PASSWORD`.
+Para mantener la firma de los tokens entre reinicios, definí `AULAS_JWT_SECRET` con al menos 32 bytes aleatorios codificados en Base64. Si se omite, el servidor genera una clave temporal al arrancar. Guardá los valores en el entorno de ejecución.
 
 El frontend no requiere configuración adicional: el archivo `AulasysFront/proxy.conf.json` reenvía todas las peticiones `/api/**` al backend en `http://localhost:8080`.
 
@@ -238,12 +226,12 @@ Cada módulo funcional se divide en:
 
 ### 7.1. Mecanismo
 
-La API utiliza **HTTP Basic Authentication** con sesión **stateless** (`SessionCreationPolicy.STATELESS`): no se mantiene sesión en el servidor y cada request debe incluir las credenciales en el header `Authorization: Basic <base64(email:password)>`.
+El cliente envía el usuario y la contraseña una vez mediante `POST /api/auth/login`. El cuerpo JSON contiene `username` y `password`. Si las credenciales son válidas, la respuesta incluye el campo `token`. Para consultar el perfil, el cliente llama a `GET /api/usuarios/me` con el encabezado `Authorization: Bearer <token>`.
 
-- Las contraseñas se almacenan con hash **BCrypt** (`BCryptPasswordEncoder`).
-- Las credenciales inválidas devuelven **401** y los accesos sin permiso **403**, ambos con un mensaje en JSON.
-- En el frontend, un interceptor HTTP agrega el header a cada petición. Las credenciales se conservan **solo en memoria**: recargar la pestaña requiere iniciar sesión nuevamente. Cambiar el correo o la contraseña obliga a volver a ingresar.
-- Los permisos se validan en la API (rol y propiedad del recurso) y la interfaz los acompaña con guards de rutas y ocultando acciones no permitidas.
+- Spring Security verifica la firma HS256 y el vencimiento. El servidor consulta el rol vigente al autorizar cada petición.
+- La duración desde el ingreso es de 8 horas para ADMIN y 30 minutos para PROFESOR, ALUMNO e invitado.
+- Un token inválido o vencido devuelve 401. Una operación fuera de los permisos del usuario devuelve 403.
+- Angular conserva el token en memoria. Recargar la pestaña o cambiar las credenciales requiere iniciar sesión de nuevo. En un despliegue en red, el acceso debe realizarse por HTTPS.
 
 ### 7.2. Roles del sistema
 
@@ -314,13 +302,9 @@ Se define además una **jerarquía de roles** (`RoleHierarchy`) donde `ROLE_ADMI
 
 ### 7.4. Usuarios de prueba
 
-El sistema incluye un usuario administrador precargado en `CustomUserDetailsService` para ingresar sin necesidad de cargar datos en la base:
+Las cuentas de la base ingresan con su correo y contraseña. El botón de invitado permite acceder con los permisos de consulta de ALUMNO. Para una demostración local, la variable opcional `AULAS_DEMO_PASSWORD` habilita los alias `admin`, `profesor` y `alumno` con la clave definida para esa ejecución.
 
-| Usuario | Contraseña | Rol |
-|---|---|---|
-| `admin` | `Usuario1` | ADMIN |
-
-> Para probar el resto de las funcionalidades (perfil, reservas, avisos), se recomienda ingresar como `admin`, crear profesores y alumnos desde **Usuarios** e iniciar sesión con su correo.
+Para verificar el comportamiento, ejecutá `mvnw.cmd test` en `Aulas` y `npm test -- --watch=false` en `AulasysFront`.
 
 ---
 
