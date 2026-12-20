@@ -39,7 +39,7 @@
 
 .punto { width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; }
 .punto.libre { background: #10b981; }
-.punto.fija { background: #2563eb; }
+.punto.fija { background: #161980; }
 .punto.reserva { background: #f59e0b; }
 
 .zoom-valor { font: 0.78rem var(--font-mono); min-width: 42px; text-align: center; color: var(--clr-muted); }
@@ -66,7 +66,7 @@
 
 .espacio { cursor: pointer; outline: 0; --bg: #f8fafc; --bd: #cbd5e1; --dot: #94a3b8; --fg: #64748b; }
 .espacio.estado-libre { --bg: #ecfdf5; --bd: #34d399; --dot: #10b981; --fg: #065f46; }
-.espacio.estado-ocupada-fija { --bg: #eff6ff; --bd: #60a5fa; --dot: #2563eb; --fg: #1e3a8a; }
+.espacio.estado-ocupada-fija { --bg: #eff6ff; --bd: #161980; --dot: #161980; --fg: #161980; }
 .espacio.estado-ocupada-reserva { --bg: #fffbeb; --bd: #fbbf24; --dot: #d97706; --fg: #92400e; }
 .espacio.atenuado { opacity: 0.28; }
 

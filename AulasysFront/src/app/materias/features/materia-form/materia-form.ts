@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { FormField, FormRoot, form, maxLength, min, validate } from '@angular/forms/signals';
+import { FormField, FormRoot, form, max, maxLength, min, validate } from '@angular/forms/signals';
 import { MateriaClient } from '../../data-access/materia-client';
 import { ROUTE_COMMANDS } from '../../../app.route.segments';
 import { FieldError } from '../../../shared/field-error/field-error';
@@ -44,6 +44,7 @@ export default class MateriaForm implements OnInit {
     this.formModel,
     (path) => {
       min(path.tomosSemanales, 1, { message: 'Debe tener al menos 1 tomo.' });
+      max(path.tomosSemanales, 6, { message: 'No puede tener más de 6 tomos.' });
       validate(path.nombre, ({ value }) =>
         value().trim() ? undefined : { kind: 'required', message: 'Completá este campo.' },
       );
