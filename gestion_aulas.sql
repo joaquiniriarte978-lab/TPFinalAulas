@@ -177,3 +177,35 @@ INSERT IGNORE INTO aula (nombre, capacidad, tipo, equipamiento, codigo_plano) VA
     ('Lab. Cs. Básicas',   38,  'LABORATORIO',         '41.8 m² · Física y química general',          'PA-LAB-BASICAS'),
     ('Lab. Microb. PA',    32,  'LABORATORIO',         '37.1 m² · Siembra y microscopía',             'PA-LAB-MICRO'),
     ('Aula Magna',         100, 'SUM',                 '168.6 m² · Auditorio, sonido y proyector',    'PA-AULA-MAGNA');
+
+-- HU-31: mapa de mesas de cada aula, armado según su capacidad (una mesa por lugar).
+--   * Grilla un poco más ancha que profunda:
+--       columnas = CEIL(RAIZ(capacidad * 1.3)), con un máximo de 15
+--       filas    = las necesarias para llegar a la capacidad
+--     Ejemplos: 24 -> 6 col x 4 filas | 36 -> 7 x 6 (la última incompleta) | 100 -> 12 x 9
+--   * Se llena desde el frente y de izquierda a derecha, igual que numera el backend.
+--   * Llevan computadora solo los LABORATORIO cuyo equipamiento menciona PCs.
+--   * Solo se cargan las aulas que todavía no tienen mesas (no duplica si se corre otra vez).
+INSERT INTO mesa (id_aula, fila, columna, numero, tiene_computadora)
+WITH RECURSIVE
+    lugar (i) AS (
+        SELECT 0
+        UNION ALL
+        SELECT i + 1 FROM lugar WHERE i < 99          -- capacidad máxima de un aula: 100
+    ),
+    aula_sin_mesas AS (
+        SELECT a.id,
+               a.capacidad,
+               LEAST(15, GREATEST(1, CEIL(SQRT(a.capacidad * 1.3)))) AS columnas,
+               COALESCE(a.tipo = 'LABORATORIO' AND a.equipamiento LIKE '%PC%', 0) AS con_pc
+        FROM aula a
+        WHERE NOT EXISTS (SELECT 1 FROM mesa m WHERE m.id_aula = a.id)
+    )
+SELECT s.id,
+       FLOOR(l.i / s.columnas),
+       MOD(l.i, s.columnas),
+       l.i + 1,
+       s.con_pc
+FROM aula_sin_mesas s
+JOIN lugar l ON l.i < s.capacidad
+ORDER BY s.id, l.i;
