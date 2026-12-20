@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 import com.TrabajoFinal.Aulas.Repository.AulaRepository;
 import com.TrabajoFinal.Aulas.Repository.AvisoRepository;
 import com.TrabajoFinal.Aulas.Repository.ClaseFijaRepository;
+import com.TrabajoFinal.Aulas.Repository.ClaseFijaLiberadaRepository;
 import com.TrabajoFinal.Aulas.Repository.MesaRepository;
 import com.TrabajoFinal.Aulas.Repository.ReservaRepository;
 import com.TrabajoFinal.Aulas.model.Aula;
@@ -41,6 +42,7 @@ class AulaServiceTest {
     @Mock ReservaRepository reservas;
     @Mock AvisoRepository avisos;
     @Mock ClaseFijaRepository clasesFijas;
+    @Mock ClaseFijaLiberadaRepository liberaciones;
     @Mock MesaRepository mesas;
     @Mock AgendaRules agenda;
     @InjectMocks AulaService service;
@@ -173,6 +175,51 @@ class AulaServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> service.modificarAula(4, cambios));
         verify(aulas, never()).save(any());
+    }
+
+    @Test
+    void noSePuedeBorrarAulaConReservaActiva() {
+        Reserva activa =
+                new Reserva(
+                        1,
+                        new Comision(),
+                        laboratorio,
+                        LocalDate.of(2026, 10, 20),
+                        LocalTime.of(8, 30),
+                        LocalTime.of(10, 30),
+                        EstadoReserva.RESERVADA);
+        when(reservas.findByAulaId(4)).thenReturn(List.of(activa));
+        when(agenda.termino(activa)).thenReturn(false);
+
+        assertThrows(IllegalArgumentException.class, () -> service.borrarAula(4));
+        verify(aulas, never()).delete(any());
+    }
+
+    @Test
+    void noSePuedeBorrarAulaConAvisosSinResolver() {
+        when(avisos.existsByAulaIdAndEstadoNot(4, Estado.RESUELTO)).thenReturn(true);
+
+        assertThrows(IllegalArgumentException.class, () -> service.borrarAula(4));
+        verify(aulas, never()).delete(any());
+    }
+
+    @Test
+    void borrarAulaConHistorialEliminaAvisosYReservasFinalizadas() {
+        Reserva vieja =
+                new Reserva(
+                        1,
+                        new Comision(),
+                        laboratorio,
+                        LocalDate.of(2026, 10, 1),
+                        LocalTime.of(8, 30),
+                        LocalTime.of(10, 30),
+                        EstadoReserva.FINALIZADA);
+        when(reservas.findByAulaId(4)).thenReturn(List.of(vieja));
+
+        service.borrarAula(4);
+
+        verify(reservas).deleteAll(List.of(vieja));
+        verify(aulas).delete(laboratorio);
     }
 
     @Test

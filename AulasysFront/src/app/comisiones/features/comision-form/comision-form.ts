@@ -82,13 +82,21 @@ export default class ComisionForm {
       required(path.horario, { message: 'Completá este campo.' });
       required(path.fechaInicio, { message: 'Completá este campo.' });
       validate(path.fechaInicio, ({ value }) => {
-        if (this.editingComision() || !value()) return undefined;
+        if (!value() || value() === this.editingComision()?.fechaInicio) return undefined;
         const hoy = new Date().toLocaleDateString('en-CA');
         return value() < hoy
           ? { kind: 'fechaPasada', message: 'La fecha de inicio no puede ser anterior a hoy.' }
           : undefined;
       });
       required(path.fechaFin, { message: 'Completá este campo.' });
+      validate(path.fechaFin, ({ value }) => {
+        if (!this.editingComision() || !value() || value() === this.editingComision()?.fechaFin)
+          return undefined;
+        const hoy = new Date().toLocaleDateString('en-CA');
+        return value() < hoy
+          ? { kind: 'fechaPasada', message: 'La fecha de fin no puede ser anterior a hoy.' }
+          : undefined;
+      });
     },
     {
       submission: {

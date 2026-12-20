@@ -10,7 +10,10 @@ import java.util.List;
 public interface AvisoRepository extends JpaRepository<Aviso,Integer> {
 
     boolean existsByAulaId(Integer aulaId);
+    boolean existsByAulaIdAndEstadoNot(Integer aulaId, Estado estado);
     boolean existsByUsuarioId(Integer usuarioId);
+
+    List<Aviso> findByAulaId(Integer aulaId);
 
     List<Aviso> findByEstado(Estado estado);
 

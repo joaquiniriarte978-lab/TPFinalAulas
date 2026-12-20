@@ -4,6 +4,7 @@ import com.TrabajoFinal.Aulas.Repository.AulaRepository;
 import com.TrabajoFinal.Aulas.Repository.AvisoRepository;
 import com.TrabajoFinal.Aulas.Repository.ReservaRepository;
 import com.TrabajoFinal.Aulas.Repository.ClaseFijaRepository;
+import com.TrabajoFinal.Aulas.Repository.ClaseFijaLiberadaRepository;
 import com.TrabajoFinal.Aulas.Repository.MesaRepository;
 import com.TrabajoFinal.Aulas.exceptions.ResourceNotFoundException;
 import com.TrabajoFinal.Aulas.model.Aula;
@@ -83,6 +84,7 @@ public class AulaService {
     private final ReservaRepository reservaRepository;
     private final AvisoRepository avisoRepository;
     private final ClaseFijaRepository claseFijaRepository;
+    private final ClaseFijaLiberadaRepository liberacionRepository;
     private final MesaRepository mesaRepository;
     private final AgendaRules agenda;
 
@@ -142,12 +144,25 @@ public class AulaService {
         if (claseFijaRepository.existsByAulaId(id)) {
             throw new IllegalArgumentException("No se puede eliminar el aula porque tiene clases fijas asignadas.");
         }
-        if (reservaRepository.existsByAulaId(id)) {
-            throw new RuntimeException("No se puede eliminar el aula porque tiene reservas asignadas.");
+        List<Reserva> reservasDelAula = reservaRepository.findByAulaId(id);
+        if (reservasDelAula.stream()
+                .anyMatch(r -> r.getEstadoReserva() == EstadoReserva.RESERVADA && !agenda.termino(r))) {
+            throw new IllegalArgumentException("No se puede eliminar el aula porque tiene reservas activas.");
         }
-        if (avisoRepository.existsByAulaId(id)) {
-            throw new RuntimeException("No se puede eliminar el aula porque tiene avisos pendientes.");
+        if (avisoRepository.existsByAulaIdAndEstadoNot(id, Estado.RESUELTO)) {
+            throw new IllegalArgumentException("No se puede eliminar el aula porque tiene avisos sin resolver.");
         }
+        // Se conserva la excepción histórica de las clases fijas liberadas por esas reservas.
+        for (Reserva reserva : reservasDelAula) {
+            liberacionRepository.findByReservaId(reserva.getId())
+                    .ifPresent(
+                            l -> {
+                                l.setReserva(null);
+                                liberacionRepository.save(l);
+                            });
+        }
+        avisoRepository.deleteAll(avisoRepository.findByAulaId(id));
+        reservaRepository.deleteAll(reservasDelAula);
         // El diseño de mesas se borra junto con el aula (ya no hay avisos que apunten a ellas).
         mesaRepository.deleteByAulaId(id);
         aulaRepository.delete(borrada);

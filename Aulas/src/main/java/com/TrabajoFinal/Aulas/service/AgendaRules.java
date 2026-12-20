@@ -36,6 +36,10 @@ public class AgendaRules {
         return !r.getFecha().atTime(r.getHoraFin()).isAfter(LocalDateTime.now(clock));
     }
 
+    public boolean comenzo(Reserva r) {
+        return !r.getFecha().atTime(r.getHoraInicio()).isAfter(LocalDateTime.now(clock));
+    }
+
     public boolean vigente(Comision c, LocalDate fecha) {
         return !fecha.isBefore(c.getFechaInicio()) && !fecha.isAfter(c.getFechaFin());
     }
