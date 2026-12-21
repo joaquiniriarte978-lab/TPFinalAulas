@@ -121,17 +121,17 @@ public class ClasesController {
             var c = r.getComision();
             result.add(
                     new Clase(
-                            c.getId(),
-                            c.getMateria().getId(),
-                            c.getMateria().getNombre(),
-                            c.getProfesor().getUsuario().getNombre(),
+                            r.esTutoria() ? null : c.getId(),
+                            r.getMateria().getId(),
+                            r.getMateria().getNombre(),
+                            r.getProfesor().getUsuario().getNombre(),
                             r.getAula().getId(),
                             r.getAula().getNombre(),
                             fecha,
                             r.getHoraInicio(),
                             r.getHoraFin(),
-                            "RESERVA",
-                            favoritasIds.contains(c.getId())));
+                            r.esTutoria() ? "TUTORIA" : "RESERVA",
+                            !r.esTutoria() && favoritasIds.contains(c.getId())));
         }
         return result.stream()
                 .filter(

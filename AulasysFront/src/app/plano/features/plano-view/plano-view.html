@@ -93,7 +93,7 @@
     <ul class="leyenda-plano" aria-label="Referencias de estado">
       <li><span class="punto libre" aria-hidden="true"></span> Disponible ({{ resumenPiso().libres }})</li>
       <li><span class="punto fija" aria-hidden="true"></span> Clase semanal</li>
-      <li><span class="punto reserva" aria-hidden="true"></span> Reserva puntual</li>
+      <li><span class="punto reserva" aria-hidden="true"></span> Reserva puntual o tutoría</li>
       @if (resumenPiso().sinVincular > 0) {
         <li><span class="punto sin-vincular" aria-hidden="true"></span> Sin registrar ({{ resumenPiso().sinVincular }})</li>
       }
@@ -398,11 +398,16 @@
         @if (esDomingo()) {
           <div class="notice">Los domingos no se dictan clases ni se realizan reservas.</div>
         } @else if (clase) {
-          <div class="tarjeta-ocupacion" [class.es-reserva]="clase.origen === 'RESERVA'">
+          <div class="tarjeta-ocupacion" [class.es-reserva]="clase.origen !== 'CLASE_FIJA'">
             <span class="etiqueta-origen">
-              {{ clase.origen === 'RESERVA' ? 'Reserva puntual' : 'Clase semanal' }}
+              {{ origenClase[clase.origen] }}
             </span>
-            <strong>{{ clase.materiaNombre }} · Comisión #{{ clase.comisionId }}</strong>
+            <strong>
+              {{ clase.materiaNombre }}
+              @if (clase.comisionId !== null) {
+                · Comisión #{{ clase.comisionId }}
+              }
+            </strong>
             <span>Profesor: {{ clase.profesorNombre }}</span>
             <small class="muted">
               Horario: {{ clase.horaInicio.slice(0, 5) }} – {{ clase.horaFin.slice(0, 5) }}
@@ -420,7 +425,7 @@
                 Elegí una fecha o bloque futuro para registrar una reserva en esta aula.
               </p>
             } @else if (!comisiones().length) {
-              <p class="field-hint">No tenés comisiones asignadas para reservar.</p>
+              <p class="field-hint">No tenés comisiones asignadas.</p>
             } @else {
               <div class="caja-reserva">
                 @if (reservaError()) {
@@ -459,6 +464,11 @@
                 </button>
               </div>
             }
+            @if (!bloqueYaComenzo() && !auth.isAdmin()) {
+              <button class="button secondary boton-ancho" type="button" (click)="reservarTutoria(aula.id)">
+                Reservar tutoría
+              </button>
+            }
           }
         }
 
@@ -476,7 +486,9 @@
                 >
                   <span class="agenda-hora">{{ item.bloque.etiqueta }}</span>
                   @if (item.clase; as c) {
-                    <span class="agenda-materia">{{ c.materiaNombre }}</span>
+                    <span class="agenda-materia">
+                      {{ c.origen === 'TUTORIA' ? 'Tutoría · ' : '' }}{{ c.materiaNombre }}
+                    </span>
                   } @else {
                     <span class="agenda-libre">Disponible</span>
                   }

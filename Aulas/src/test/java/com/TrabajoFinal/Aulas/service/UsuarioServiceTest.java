@@ -30,6 +30,7 @@ class UsuarioServiceTest {
     @Mock AvisoRepository avisos;
     @Mock ClaseFavoritaRepository favoritas;
     @Mock AgendaRules agenda;
+    @Mock ReservaRepository reservas;
     @InjectMocks UsuarioService service;
     Usuario usuario;
     Profesor profesor;

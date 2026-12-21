@@ -15,6 +15,7 @@ import AccessDenied from './errors/features/access-denied/access-denied';
 import NotFound from './errors/features/not-found/not-found';
 import MateriaList from './materias/features/materia-list/materia-list';
 import ProfesorList from './profesores/features/profesor-list/profesor-list';
+import ReservaForm from './reservas/features/reserva-form/reserva-form';
 import ReservaList from './reservas/features/reserva-list/reserva-list';
 import { ConfirmationService } from './shared/confirmation.service';
 import { Shell } from './shared/shell/shell';
@@ -78,6 +79,54 @@ describe('Pantallas de AulaSys', () => {
     expect(vista.nativeElement.querySelectorAll('app-field-error')).toHaveLength(2);
     expect(vista.nativeElement.querySelector('label[for="password"]')).toBeTruthy();
     expect(vista.nativeElement.querySelector('#password').type).toBe('password');
+  });
+
+  it('permite reservar una tutoría sin comisiones y solo muestra las materias propias', async () => {
+    TestBed.overrideProvider(AuthService, {
+      useValue: {
+        user: signal({ rol: 'PROFESOR', materiasIds: [5] }),
+        isAdmin: signal(false),
+      },
+    });
+    const vista = TestBed.createComponent(ReservaForm);
+    const http = TestBed.inject(HttpTestingController);
+    vista.detectChanges();
+    http.expectOne('/api/comision/mis-comisiones').flush([]);
+    http.expectOne('/api/aulas').flush([{ id: 3, nombre: 'Aula Sur' }]);
+    http.expectOne('/api/materias').flush([
+      { id: 5, nombre: 'Programación' },
+      { id: 6, nombre: 'Física' },
+    ]);
+    vista.detectChanges();
+
+    function elegir(id: string, valor: string) {
+      const campo = vista.nativeElement.querySelector(id);
+      campo.value = valor;
+      campo.dispatchEvent(new Event('input', { bubbles: true }));
+      campo.dispatchEvent(new Event('change', { bubbles: true }));
+      vista.detectChanges();
+    }
+
+    elegir('#reserva-tipo', 'tutoria');
+    expect(vista.nativeElement.querySelector('#reserva-comision')).toBeNull();
+    expect(vista.nativeElement.querySelector('#reserva-materia').textContent).not.toContain('Física');
+    elegir('#reserva-materia', '5');
+    elegir('#reserva-aula', '3');
+    elegir('#reserva-bloque', 'BLOQUE_5');
+    vista.nativeElement.querySelector('button[type="submit"]').click();
+    await vista.whenStable();
+    const solicitud = http.expectOne({ method: 'POST', url: '/api/reservas' });
+    expect(solicitud.request.body).toMatchObject({
+      id_comision: null,
+      id_materia_tutoria: 5,
+      id_aula: 3,
+      horaInicio: '18:30',
+      horaFin: '20:30',
+    });
+    solicitud.flush('Aula ocupada', { status: 400, statusText: 'Error' });
+    vista.detectChanges();
+    expect(vista.nativeElement.querySelector('[role="alert"]').textContent).toContain('Aula ocupada');
+    http.verify();
   });
 
   it('presenta la navegación principal', () => {

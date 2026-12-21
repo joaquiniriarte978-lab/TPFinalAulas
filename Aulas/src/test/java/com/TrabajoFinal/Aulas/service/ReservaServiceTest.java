@@ -182,6 +182,93 @@ class ReservaServiceTest {
                 false);
     }
 
+    ReservaRequestDTO tutoria(Aula aula) {
+        var d = new ReservaRequestDTO();
+        d.setId_materia_tutoria(materia.getId());
+        d.setId_aula(aula.getId());
+        d.setFecha(lunes);
+        d.setHoraInicio(LocalTime.of(8, 30));
+        d.setHoraFin(LocalTime.of(10, 30));
+        return d;
+    }
+
+    @Test
+    void profesorSinComisionesReservaConsultaEditaYCancelaTutoria() throws Exception {
+        comisiones.delete(propia);
+        mvc.perform(post("/api/reservas")
+                        .with(user("ana@test.com").roles("PROFESOR"))
+                        .contentType("application/json")
+                        .content("""
+                                {"id_materia_tutoria": %d, "id_aula": %d, "fecha": "%s",
+                                 "horaInicio": "18:30", "horaFin": "20:30"}
+                                """.formatted(materia.getId(), original.getId(), lunes)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id_comision").isEmpty())
+                .andExpect(jsonPath("$.id_materia_tutoria").value(materia.getId()))
+                .andExpect(jsonPath("$.profesorNombre").value("Ana"))
+                .andExpect(jsonPath("$.propia").value(true))
+                .andExpect(jsonPath("$.editable").value(true));
+        var clase = consulta.listar(lunes, materia.getId(), original.getId()).getFirst();
+        assertEquals("TUTORIA", clase.origen());
+        assertNull(clase.comisionId());
+        assertFalse(clase.favorita());
+        var id = reservas.findReservasByMateria(materia.getId()).getFirst().getId();
+        assertThrows(AccessDeniedException.class,
+                () -> service.modificarReserva(id, tutoria(destino), "luis@test.com", false));
+        assertThrows(AccessDeniedException.class,
+                () -> service.cancelarReserva(id, "luis@test.com", false));
+        assertThrows(IllegalArgumentException.class,
+                () -> profesorService.asignar(profesor.getId(), List.of()));
+        service.modificarReserva(id, tutoria(destino), "ana@test.com", false);
+        assertEquals(destino.getId(), service.listarXId(id).getAula().getId());
+        service.cancelarReserva(id, "ana@test.com", false);
+        assertEquals(0, reservas.count());
+    }
+
+    @Test
+    void tutoriaRequiereSoloUnaMateriaAsignada() {
+        var d = tutoria(original);
+        d.setId_materia_tutoria(null);
+        assertThrows(IllegalArgumentException.class,
+                () -> service.hacerReserva(d, "ana@test.com", false));
+        d.setId_materia_tutoria(materias.save(new Materia(null, "Física", false, 1)).getId());
+        assertThrows(IllegalArgumentException.class,
+                () -> service.hacerReserva(d, "ana@test.com", false));
+        d.setId_materia_tutoria(materia.getId());
+        d.setId_comision(propia.getId());
+        assertThrows(IllegalArgumentException.class,
+                () -> service.hacerReserva(d, "ana@test.com", false));
+        assertEquals(0, reservas.count());
+    }
+
+    @Test
+    void tutoriaNoLiberaClasesNiSeSuperponeConReservas() {
+        fija();
+        assertThrows(IllegalArgumentException.class,
+                () -> service.hacerReserva(tutoria(destino), "ana@test.com", false));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.hacerReserva(tutoria(original), "luis@test.com", false));
+        assertEquals(0, liberaciones.count());
+        crear(ajena, destino, lunes, false);
+        var d = tutoria(aulas.save(new Aula(null, "Aula Este", 30, Tipo.AULA, null)));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.hacerReserva(d, "luis@test.com", false));
+    }
+
+    @Test
+    void tutoriaBloqueaAulaYProfesorParaOtrasReservasYClases() {
+        service.hacerReserva(tutoria(destino), "ana@test.com", false);
+        assertThrows(IllegalArgumentException.class,
+                () -> service.hacerReserva(tutoria(original), "ana@test.com", false));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.hacerReserva(tutoria(destino), "luis@test.com", false));
+        assertThrows(IllegalArgumentException.class, () -> crear(ajena, destino, lunes, false));
+        assertThrows(IllegalArgumentException.class, () -> crear(propia, original, lunes, false));
+        assertThrows(IllegalArgumentException.class, this::fija);
+        crear(ajena, original, lunes, false);
+        assertEquals(2, reservas.count());
+    }
+
     ClaseFija fija() {
         var d = new ClaseFijaDTO();
         d.setId_comision(propia.getId());

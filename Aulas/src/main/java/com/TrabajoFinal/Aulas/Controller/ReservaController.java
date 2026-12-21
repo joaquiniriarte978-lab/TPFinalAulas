@@ -33,7 +33,7 @@ public class ReservaController {
     @GetMapping("/materia/{id}")
     public List<ReservaResponseDTO> porMateria(@PathVariable Integer id, Authentication a) {
         return service.listarReservas(a.getName(), admin(a)).stream()
-                .filter(r -> r.getComision().getMateria().getId().equals(id))
+                .filter(r -> r.getMateria().getId().equals(id))
                 .map(r -> service.dto(r, a.getName(), admin(a)))
                 .toList();
     }

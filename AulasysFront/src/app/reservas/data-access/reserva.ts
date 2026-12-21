@@ -1,7 +1,8 @@
 
 
 export interface ReservaInput {
-  id_comision: number;
+  id_comision: number | null;
+  id_materia_tutoria: number | null;
   id_aula: number;
   fecha: string;
   horaInicio: string;

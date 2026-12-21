@@ -144,17 +144,17 @@
         <tbody>
           @for (c of clases(); track $index) {
             <tr>
-              <td data-label="Materia">{{ c.materiaNombre }} · #{{ c.comisionId }}</td>
+              <td data-label="Materia">{{ c.materiaNombre }}{{ c.comisionId === null ? '' : ' · #' + c.comisionId }}</td>
               <td data-label="Horario">{{ franjaDe(c) }}</td>
               <td data-label="Aula efectiva">
                 <strong>{{ c.aulaNombre }}</strong>
               </td>
               <td data-label="Tipo">
-                {{ c.origen === 'RESERVA' ? 'Reserva puntual' : 'Clase semanal' }}
+                {{ origenClase[c.origen] }}
               </td>
               <td data-label="Detalle">
                 <div class="row-actions">
-                  @if (esAlumno()) {
+                  @if (esAlumno() && c.comisionId !== null) {
                     <button
                       type="button"
                       class="button subtle fav-btn"
@@ -211,7 +211,7 @@
                     <button
                       type="button"
                       class="clase-chip"
-                      [class.reserva]="c.origen === 'RESERVA'"
+                      [class.reserva]="c.origen !== 'CLASE_FIJA'"
                       [class.favorita]="esAlumno() && c.favorita"
                       [attr.aria-label]="
                         c.materiaNombre +
@@ -231,7 +231,7 @@
                         }
                         {{ c.materiaNombre }}
                       </strong>
-                      <span>{{ c.aulaNombre }}</span>
+                      <span>{{ c.origen === 'TUTORIA' ? 'Tutoría · ' : '' }}{{ c.aulaNombre }}</span>
                     </button>
                   }
                 </td>
@@ -252,7 +252,7 @@
             <button
               type="button"
               class="clase-chip"
-              [class.reserva]="c.origen === 'RESERVA'"
+              [class.reserva]="c.origen !== 'CLASE_FIJA'"
               [class.favorita]="esAlumno() && c.favorita"
               [attr.aria-label]="
                 c.materiaNombre +
@@ -272,7 +272,7 @@
                 }
                 {{ franjaDe(c) }} · {{ c.materiaNombre }}
               </strong>
-              <span>{{ c.aulaNombre }}</span>
+              <span>{{ c.origen === 'TUTORIA' ? 'Tutoría · ' : '' }}{{ c.aulaNombre }}</span>
             </button>
           } @empty {
             <p class="muted">Sin clases.</p>
@@ -282,7 +282,7 @@
     </div>
     <p class="legend">
       <span class="legend-dot"></span> Clase semanal
-      <span class="legend-dot reserva"></span> Reserva puntual
+      <span class="legend-dot reserva"></span> Reserva puntual o tutoría
       @if (esAlumno()) {
         <span class="legend-star" aria-hidden="true">★</span> Favorita
       }
@@ -295,7 +295,7 @@
     <div class="page-heading">
       <h2>Detalle de clase</h2>
       <div class="detail-actions">
-        @if (esAlumno()) {
+        @if (esAlumno() && c.comisionId !== null) {
           <button
             type="button"
             class="button fav-toggle"
@@ -320,8 +320,10 @@
     <dl class="details">
       <dt>Materia</dt>
       <dd>{{ c.materiaNombre }}</dd>
-      <dt>Comisión</dt>
-      <dd>#{{ c.comisionId }}</dd>
+      @if (c.comisionId !== null) {
+        <dt>Comisión</dt>
+        <dd>#{{ c.comisionId }}</dd>
+      }
       <dt>Profesor</dt>
       <dd>{{ c.profesorNombre }}</dd>
       <dt>Fecha</dt>
@@ -331,7 +333,7 @@
       <dt>Aula</dt>
       <dd>{{ c.aulaNombre }}</dd>
       <dt>Tipo</dt>
-      <dd>{{ c.origen === 'RESERVA' ? 'Reserva puntual' : 'Clase semanal' }}</dd>
+      <dd>{{ origenClase[c.origen] }}</dd>
     </dl>
   </section>
 }

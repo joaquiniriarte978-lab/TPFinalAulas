@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.*;
+import java.util.List;
 import java.util.Objects;
 
 @Service
@@ -76,7 +77,11 @@ public class AgendaRules {
                             + ").");
         if (a.getCapacidad() < c.getCantAlumnos())
             throw new IllegalArgumentException("El aula no tiene capacidad para la comisión.");
-        if (c.getMateria().isRequiereLaboratorio()
+        validarLaboratorio(c.getMateria(), a);
+    }
+
+    public void validarLaboratorio(Materia materia, Aula a) {
+        if (materia.isRequiereLaboratorio()
                 && !(a.getTipo() == Tipo.LABORATORIO
                         || a.getTipo() == Tipo.LABORATORIO_TEXTIL
                         || a.getTipo() == Tipo.LABORATORIO_IDIOMAS))
@@ -107,23 +112,45 @@ public class AgendaRules {
             Integer reservaExcluida,
             Integer claseExcluida,
             boolean validandoClaseFija) {
-        if (reservas.haySuperposicion(a.getId(), c.getId(), fecha, inicio, fin,
+        ocupacion(c.getId(), c.getProfesor().getId(), a, fecha, inicio, fin,
+                reservaExcluida, claseExcluida, validandoClaseFija);
+    }
+
+    public void ocupacionTutoria(Profesor profesor, Aula aula, LocalDate fecha,
+                                LocalTime inicio, LocalTime fin, Integer reservaExcluida) {
+        ocupacion(null, profesor.getId(), aula, fecha, inicio, fin, reservaExcluida, null, false);
+    }
+
+    private void ocupacion(Integer comisionId, Integer profesorId, Aula aula, LocalDate fecha,
+                           LocalTime inicio, LocalTime fin, Integer reservaExcluida,
+                           Integer claseExcluida, boolean validandoClaseFija) {
+        boolean tutoria = comisionId == null;
+        if (reservas.haySuperposicion(aula.getId(), comisionId, profesorId, fecha, inicio, fin,
                 reservaExcluida, !validandoClaseFija))
             throw new IllegalArgumentException(
-                    "El aula o la comisión ya tiene una reserva en ese horario.");
+                    tutoria ? "El aula o el profesor ya tiene una reserva en ese horario."
+                            : "El aula, la comisión o el profesor tiene una reserva en ese horario.");
         if (fecha.getDayOfWeek() == DayOfWeek.SUNDAY) return;
         for (var cf : clases.listarVigentes(dia(fecha), fecha)) {
-            if (Objects.equals(cf.id(), claseExcluida)) continue;
-            if ((cf.aulaId().equals(a.getId())
-                            || cf.comisionId().equals(c.getId()))
-                    && solapa(inicio, fin, cf.bloque().getHoraInicio(), cf.bloque().getHoraFin()))
+            if (Objects.equals(cf.id(), claseExcluida)
+                    || !solapa(inicio, fin, cf.bloque().getHoraInicio(), cf.bloque().getHoraFin()))
+                continue;
+            if (cf.aulaId().equals(aula.getId()) || cf.comisionId().equals(comisionId))
                 throw new IllegalArgumentException(
-                        "El aula o la comisión tiene una clase fija en ese horario.");
-            if (validandoClaseFija
-                    && cf.profesorId().equals(c.getProfesor().getId())
-                    && solapa(inicio, fin, cf.bloque().getHoraInicio(), cf.bloque().getHoraFin()))
+                        tutoria ? "El aula tiene una clase fija en ese horario."
+                                : "El aula o la comisión tiene una clase fija en ese horario.");
+            if ((tutoria || validandoClaseFija) && cf.profesorId().equals(profesorId))
                 throw new IllegalArgumentException(
                         "El profesor ya tiene una clase fija en ese horario.");
+        }
+    }
+
+    public void validarMateriasTutorias(Integer profesorId, List<Integer> materiasIds) {
+        if (profesorId == null) return;
+        for (Reserva r : reservas.findByProfesorTutoriaIdAndFechaGreaterThanEqual(profesorId, hoy())) {
+            if (!termino(r) && !materiasIds.contains(r.getMateria().getId()))
+                throw new IllegalArgumentException(
+                        "No se puede quitar una materia o cambiar el rol con tutorías pendientes.");
         }
     }
 

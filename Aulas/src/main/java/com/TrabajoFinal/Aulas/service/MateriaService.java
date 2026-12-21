@@ -10,7 +10,6 @@ import com.TrabajoFinal.Aulas.model.ClaseFija;
 import com.TrabajoFinal.Aulas.model.Comision;
 import com.TrabajoFinal.Aulas.model.Materia;
 import com.TrabajoFinal.Aulas.model.Reserva;
-import com.TrabajoFinal.Aulas.model.enums.EstadoReserva;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,10 +50,14 @@ public class MateriaService{
         if (profesorRepository.existsByMateriasId(id) || comisionRepository.existsByMateriaId(id)) {
             throw new IllegalArgumentException("No se puede eliminar la materia porque tiene profesores o comisiones vinculados.");
         }
+        if (reservaRepository.existsByMateriaTutoriaId(id))
+            throw new IllegalArgumentException("No se puede eliminar una materia con tutorías vinculadas.");
         materiaRepository.delete(materia);
     }
 
+    @Transactional
     public Materia actualizar(Integer id, Materia materia) {
+        agenda.bloquear();
         Materia m = listarPorId(id);
         String nombre = materia.getNombre().trim();
         if (materiaRepository.existsByNombreIgnoreCaseAndIdNot(nombre, id)) {
@@ -62,7 +65,7 @@ public class MateriaService{
         }
         List<Comision> comisionesMateria = comisionRepository.findByMateriaId(id);
         if (materia.isRequiereLaboratorio()) {
-            validarRequisitoLaboratorio(comisionesMateria);
+            validarRequisitoLaboratorio(id, comisionesMateria);
         }
         // No se puede bajar la carga por debajo de las clases ya asignadas a sus comisiones.
         for (Comision c : comisionesMateria) {
@@ -76,7 +79,7 @@ public class MateriaService{
         return materiaRepository.save(m);
     }
 
-    private void validarRequisitoLaboratorio(List<Comision> comisionesMateria) {
+    private void validarRequisitoLaboratorio(Integer id, List<Comision> comisionesMateria) {
         for (Comision c : comisionesMateria) {
             if (!c.getFechaFin().isBefore(agenda.hoy())) {
                 for (ClaseFija cf : claseFijaRepository.findByComisionId(c.getId())) {
@@ -87,14 +90,12 @@ public class MateriaService{
                     }
                 }
             }
-            for (Reserva r : reservaRepository.findByComisionId(c.getId())) {
-                if (r.getEstadoReserva() == EstadoReserva.RESERVADA
-                        && !agenda.termino(r)
-                        && !r.getAula().getTipo().esLaboratorio()) {
-                    throw new IllegalArgumentException(
-                            "No se puede marcar que requiere laboratorio: tiene reservas futuras"
-                                    + " en aulas que no son laboratorio.");
-                }
+        }
+        for (Reserva r : reservaRepository.findReservasByMateria(id)) {
+            if (!agenda.termino(r) && !r.getAula().getTipo().esLaboratorio()) {
+                throw new IllegalArgumentException(
+                        "No se puede marcar que requiere laboratorio: tiene reservas futuras"
+                                + " en aulas que no son laboratorio.");
             }
         }
     }

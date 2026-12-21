@@ -20,6 +20,7 @@ import java.util.*;
 public class ReservaService {
     private final ReservaRepository reservas;
     private final ComisionRepository comisiones;
+    private final ProfesorRepository profesores;
     private final AulaRepository aulas;
     private final ClaseFijaRepository clases;
     private final ClaseFijaLiberadaRepository liberaciones;
@@ -27,8 +28,13 @@ public class ReservaService {
 
     @Transactional
     public Reserva hacerReserva(ReservaRequestDTO dto, String email, boolean admin) {
-        aulas.bloquearPorId(dto.getId_aula());
-        comisiones.bloquearPorId(dto.getId_comision());
+        if (dto.getId_comision() == null) {
+            // Dos tutorías del mismo profesor pueden solicitar aulas distintas a la vez.
+            agenda.bloquear();
+        } else {
+            aulas.bloquearPorId(dto.getId_aula());
+            comisiones.bloquearPorId(dto.getId_comision());
+        }
         return guardar(new Reserva(), dto, email, admin);
     }
 
@@ -37,7 +43,7 @@ public class ReservaService {
             Integer id, ReservaRequestDTO dto, String email, boolean admin) {
         agenda.bloquear();
         Reserva r = listarXId(id);
-        permiso(r.getComision(), email, admin);
+        permiso(r.getProfesor(), email, admin);
         if (agenda.comenzo(r) || r.getEstadoReserva() != EstadoReserva.RESERVADA)
             throw new IllegalArgumentException(
                     "Solo se pueden modificar reservas que todavía no comenzaron.");
@@ -45,16 +51,11 @@ public class ReservaService {
     }
 
     private Reserva guardar(Reserva r, ReservaRequestDTO dto, String email, boolean admin) {
-        Comision c =
-                comisiones
-                        .findById(dto.getId_comision())
-                        .orElseThrow(
-                                () ->
-                                        new ResourceNotFoundException(
-                                                "Comisión", dto.getId_comision()));
-        permiso(c, email, admin);
-        if (c.getProfesor().getUsuario().getRol() != Rol.PROFESOR)
-            throw new IllegalArgumentException("La comisión no tiene un profesor habilitado.");
+        boolean tutoria = dto.getId_comision() == null;
+        if (tutoria != (dto.getId_materia_tutoria() != null))
+            throw new IllegalArgumentException("Elegí una comisión o una materia para tutoría.");
+        if (r.getId() != null && r.esTutoria() != tutoria)
+            throw new IllegalArgumentException("No se puede cambiar el tipo de reserva.");
         Aula a =
                 aulas.findById(dto.getId_aula())
                         .orElseThrow(() -> new ResourceNotFoundException("Aula", dto.getId_aula()));
@@ -63,9 +64,21 @@ public class ReservaService {
                 || (dto.getFecha().equals(agenda.hoy())
                         && !dto.getHoraInicio().isAfter(agenda.ahora())))
             throw new IllegalArgumentException("La reserva debe comenzar en el futuro.");
+        BloqueHorario.buscar(dto.getHoraInicio(), dto.getHoraFin());
+        if (tutoria) return guardarTutoria(r, dto, a, email);
+
+        Comision c =
+                comisiones
+                        .findById(dto.getId_comision())
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException(
+                                                "Comisión", dto.getId_comision()));
+        permiso(c.getProfesor(), email, admin);
+        if (c.getProfesor().getUsuario().getRol() != Rol.PROFESOR)
+            throw new IllegalArgumentException("La comisión no tiene un profesor habilitado.");
         if (!agenda.vigente(c, dto.getFecha()))
             throw new IllegalArgumentException("La fecha está fuera de la cursada.");
-        BloqueHorario.buscar(dto.getHoraInicio(), dto.getHoraFin());
         agenda.validar(c, a, dto.getHoraInicio(), dto.getHoraFin());
         // La reserva solo reemplaza al tomo de la clase fija con el que se superpone.
         // Si no se superpone con ninguno, es una clase extra y no libera ninguna aula.
@@ -85,7 +98,7 @@ public class ReservaService {
         ClaseFijaLiberada nueva = null;
         boolean mantener = Boolean.TRUE.equals(dto.getMantenerClaseFija());
 
-                if (cf != null && mantener) {
+        if (cf != null && mantener) {
 
             if (cf.getAula().getId().equals(a.getId())
                     && agenda.solapa(
@@ -132,12 +145,7 @@ public class ReservaService {
                 r.getId(),
                 cf == null ? null : cf.getId());
         r.setComision(c);
-        r.setAula(a);
-        r.setFecha(dto.getFecha());
-        r.setHoraInicio(dto.getHoraInicio());
-        r.setHoraFin(dto.getHoraFin());
-        r.setEstadoReserva(EstadoReserva.RESERVADA);
-        Reserva saved = reservas.saveAndFlush(r);
+        Reserva saved = guardarTurno(r, dto, a);
         if (anterior != null
                 && (nueva == null || !Objects.equals(anterior.getId(), nueva.getId()))) {
             restaurar(
@@ -151,6 +159,38 @@ public class ReservaService {
             liberaciones.save(nueva);
         }
         return saved;
+    }
+
+    private Reserva guardarTutoria(Reserva r, ReservaRequestDTO dto, Aula aula, String email) {
+        if (Boolean.TRUE.equals(dto.getLiberarClaseFija())
+                || Boolean.TRUE.equals(dto.getMantenerClaseFija()))
+            throw new IllegalArgumentException("Una tutoría no puede reemplazar una clase fija.");
+        Profesor profesor = r.getId() == null
+                ? profesores.findByUsuarioEmail(email)
+                        .orElseThrow(() -> new AccessDeniedException("Solo un profesor puede crear tutorías."))
+                : r.getProfesor();
+        if (profesor.getUsuario().getRol() != Rol.PROFESOR)
+            throw new AccessDeniedException("El profesor no está habilitado.");
+        Materia materia = profesor.getMaterias().stream()
+                .filter(m -> m.getId().equals(dto.getId_materia_tutoria()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "El profesor debe tener asignada la materia de la tutoría."));
+        agenda.validarLaboratorio(materia, aula);
+        agenda.ocupacionTutoria(profesor, aula, dto.getFecha(), dto.getHoraInicio(),
+                dto.getHoraFin(), r.getId());
+        r.setProfesorTutoria(profesor);
+        r.setMateriaTutoria(materia);
+        return guardarTurno(r, dto, aula);
+    }
+
+    private Reserva guardarTurno(Reserva r, ReservaRequestDTO dto, Aula aula) {
+        r.setAula(aula);
+        r.setFecha(dto.getFecha());
+        r.setHoraInicio(dto.getHoraInicio());
+        r.setHoraFin(dto.getHoraFin());
+        r.setEstadoReserva(EstadoReserva.RESERVADA);
+        return reservas.saveAndFlush(r);
     }
 
     private void restaurar(ClaseFijaLiberada l, Integer reservaExcluida) {
@@ -169,6 +209,7 @@ public class ReservaService {
     }
 
     private ClaseFijaLiberada liberacionDe(Reserva r) {
+        if (r.esTutoria()) return null;
         var vinculada = liberaciones.findByReservaId(r.getId()).orElse(null);
         if (vinculada != null) return vinculada;
         // Compatibilidad con las liberaciones anteriores al vínculo con Reserva.
@@ -195,8 +236,8 @@ public class ReservaService {
         return liberaciones.saveAndFlush(antigua);
     }
 
-    public void permiso(Comision c, String email, boolean admin) {
-        if (!admin && !c.getProfesor().getUsuario().getEmail().equals(email))
+    private void permiso(Profesor profesor, String email, boolean admin) {
+        if (!admin && !profesor.getUsuario().getEmail().equals(email))
             throw new AccessDeniedException("La reserva pertenece a otro profesor.");
     }
 
@@ -208,7 +249,7 @@ public class ReservaService {
     public boolean visible(Reserva r, String email, boolean admin) {
         return admin
                 || !agenda.termino(r)
-                || r.getComision().getProfesor().getUsuario().getEmail().equals(email);
+                || r.getProfesor().getUsuario().getEmail().equals(email);
     }
 
     @Transactional
@@ -222,7 +263,7 @@ public class ReservaService {
     public void cancelarReserva(Integer id, String email, boolean admin) {
         agenda.bloquear();
         Reserva r = listarXId(id);
-        permiso(r.getComision(), email, admin);
+        permiso(r.getProfesor(), email, admin);
         if (agenda.termino(r) || r.getEstadoReserva() != EstadoReserva.RESERVADA)
             throw new IllegalArgumentException("La reserva ya finalizó.");
         if (agenda.comenzo(r))
@@ -241,7 +282,7 @@ public class ReservaService {
     public void eliminarReserva(Integer id, String email, boolean admin) {
         agenda.bloquear();
         Reserva r = listarXId(id);
-        permiso(r.getComision(), email, admin);
+        permiso(r.getProfesor(), email, admin);
         if (!agenda.termino(r))
             throw new IllegalArgumentException("Solo se pueden eliminar reservas finalizadas.");
         // Conserva la excepción histórica para no volver a mostrar la antigua clase fija.
@@ -269,16 +310,17 @@ public class ReservaService {
     public ReservaResponseDTO dto(Reserva r, String email, boolean admin) {
         var d = new ReservaResponseDTO();
         d.setId(r.getId());
-        d.setId_comision(r.getComision().getId());
+        if (r.esTutoria()) d.setId_materia_tutoria(r.getMateria().getId());
+        else d.setId_comision(r.getComision().getId());
         d.setId_aula(r.getAula().getId());
         d.setFecha(r.getFecha());
         d.setHoraInicio(r.getHoraInicio());
         d.setHoraFin(r.getHoraFin());
         d.setAulaNombre(r.getAula().getNombre());
-        d.setMateriaNombre(r.getComision().getMateria().getNombre());
-        d.setProfesorNombre(r.getComision().getProfesor().getUsuario().getNombre());
+        d.setMateriaNombre(r.getMateria().getNombre());
+        d.setProfesorNombre(r.getProfesor().getUsuario().getNombre());
         d.setEstadoReserva(agenda.termino(r) ? EstadoReserva.FINALIZADA : r.getEstadoReserva());
-        d.setPropia(r.getComision().getProfesor().getUsuario().getEmail().equals(email));
+        d.setPropia(r.getProfesor().getUsuario().getEmail().equals(email));
         d.setEditable((admin || d.isPropia()) && !agenda.comenzo(r));
         return d;
     }

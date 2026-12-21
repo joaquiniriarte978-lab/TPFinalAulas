@@ -136,7 +136,7 @@ class MateriaServiceTest {
         when(comisiones.findByMateriaId(3)).thenReturn(List.of(comision));
         when(agenda.hoy()).thenReturn(LocalDate.of(2026, 10, 19));
         when(clasesFijas.findByComisionId(10)).thenReturn(List.of());
-        when(reservas.findByComisionId(10)).thenReturn(List.of(r));
+        when(reservas.findReservasByMateria(3)).thenReturn(List.of(r));
         when(agenda.termino(r)).thenReturn(false);
 
         assertThrows(IllegalArgumentException.class, () -> service.actualizar(3, cambios));

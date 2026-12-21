@@ -7,6 +7,7 @@ import com.TrabajoFinal.Aulas.Repository.ComisionRepository;
 import com.TrabajoFinal.Aulas.Repository.MateriaRepository;
 import com.TrabajoFinal.Aulas.Repository.ProfesorRepository;
 import com.TrabajoFinal.Aulas.Repository.UsuarioRepository;
+import com.TrabajoFinal.Aulas.Repository.ReservaRepository;
 import com.TrabajoFinal.Aulas.exceptions.ResourceNotFoundException;
 import com.TrabajoFinal.Aulas.model.Materia;
 import com.TrabajoFinal.Aulas.model.Profesor;
@@ -33,6 +34,7 @@ public class UsuarioService {
     private final AvisoRepository avisoRepository;
     private final ClaseFavoritaRepository claseFavoritaRepository;
     private final AgendaRules agenda;
+    private final ReservaRepository reservaRepository;
 
     @Transactional
     public Usuario subirUsuario(UsuarioRequestDTO dto) {
@@ -107,6 +109,7 @@ public class UsuarioService {
                     .findByUsuarioId(id)
                     .ifPresent(
                             profesor -> {
+                                agenda.validarMateriasTutorias(profesor.getId(), List.of());
                                 if (comisionRepository
                                         .existsByProfesorIdAndFechaFinGreaterThanEqual(
                                                 profesor.getId(), agenda.hoy()))
@@ -153,6 +156,7 @@ public class UsuarioService {
                         throw new IllegalArgumentException(
                                 "No se puede quitar una materia con comisiones vigentes.");
                 }
+                agenda.validarMateriasTutorias(profesor.getId(), dto.getMateriasIds());
                 profesor.setMaterias(materias);
             }
 
@@ -179,6 +183,9 @@ public class UsuarioService {
                                         "No se puede eliminar el profesor porque tiene comisiones"
                                             + " vinculadas. Eliminá primero sus comisiones.");
                             }
+                            if (reservaRepository.existsByProfesorTutoriaId(profesor.getId()))
+                                throw new IllegalArgumentException(
+                                        "No se puede eliminar el profesor porque tiene tutorías vinculadas.");
                             // Desvincula las materias (borra las filas de la tabla intermedia)
                             profesor.setMaterias(new ArrayList<>());
                             profesorRepository.save(profesor);

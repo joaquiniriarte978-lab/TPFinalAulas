@@ -9,8 +9,8 @@ import java.time.LocalTime;
 
 @Data
 public class ReservaRequestDTO {
-    @NotNull(message = "La comisión es obligatoria")
     private Integer id_comision;
+    private Integer id_materia_tutoria;
 
     @NotNull(message = "El aula es obligatoria")
     private Integer id_aula;
@@ -24,18 +24,6 @@ public class ReservaRequestDTO {
     @NotNull(message = "La hora de fin es obligatoria")
     private LocalTime horaFin;
 
-
-
-
     private Boolean liberarClaseFija = false;
-
-     private Boolean mantenerClaseFija = false;
-
-
-
-
-
-
-
-
+    private Boolean mantenerClaseFija = false;
 }

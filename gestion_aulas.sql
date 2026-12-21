@@ -68,11 +68,16 @@ CREATE TABLE IF NOT EXISTS clase_fija (
 CREATE TABLE IF NOT EXISTS reserva (
     id            INT AUTO_INCREMENT PRIMARY KEY,
     comision      INT,
+    -- Las tutorías se reservan sin comisión y con profesor y materia propios.
+    id_profesor_tutoria INT,
+    id_materia_tutoria  INT,
     id_aula       INT,
     fecha         DATE,
     hora_inicio   TIME,
     hora_fin      TIME,
     estado_reserva VARCHAR(15),  -- 'RESERVADA' | 'FINALIZADA'
+    CONSTRAINT fk_reserva_profesor_tutoria FOREIGN KEY (id_profesor_tutoria) REFERENCES profesor(id),
+    CONSTRAINT fk_reserva_materia_tutoria  FOREIGN KEY (id_materia_tutoria) REFERENCES materia(id),
     CONSTRAINT fk_reserva_comision FOREIGN KEY (comision) REFERENCES comision(id_comision) ON DELETE CASCADE,
     CONSTRAINT fk_reserva_aula     FOREIGN KEY (id_aula)  REFERENCES aula(id) ON DELETE CASCADE
 );

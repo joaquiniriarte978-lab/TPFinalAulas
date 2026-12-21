@@ -16,18 +16,40 @@
     <p class="alert" role="alert">{{ error() }}</p>
   }
   <form [formRoot]="reservaForm">
-    <label for="reserva-comision">Comisión</label>
-    <select
-      id="reserva-comision"
-      [formField]="reservaForm.id_comision"
-      (change)="onComisionChange()"
-    >
-      <option value="">Seleccioná una comisión</option>
-      @for (c of comisiones(); track c.id) {
-        <option [value]="c.id">#{{ c.id }} · {{ c.materiaNombre }} · {{ c.horario }}</option>
+    @if (!editingReserva() && !auth.isAdmin()) {
+      <label for="reserva-tipo">Tipo de reserva</label>
+      <select id="reserva-tipo" [formField]="reservaForm.tipo" (change)="onComisionChange()">
+        <option value="comision">Comisión</option>
+        <option value="tutoria">Tutoría</option>
+      </select>
+    }
+
+    @if (esTutoria()) {
+      <label for="reserva-materia">Materia de la tutoría</label>
+      <select id="reserva-materia" [formField]="reservaForm.id_materia_tutoria">
+        <option value="">Seleccioná una materia</option>
+        @for (m of materiasTutoria(); track m.id) {
+          <option [value]="m.id">{{ m.nombre }}</option>
+        }
+      </select>
+      <app-field-error [field]="reservaForm.id_materia_tutoria" />
+      @if (!auth.isAdmin() && !auth.user()?.materiasIds?.length) {
+        <p class="field-hint">Necesitás una materia asignada para reservar una tutoría.</p>
       }
-    </select>
-    <app-field-error [field]="reservaForm.id_comision" />
+    } @else {
+      <label for="reserva-comision">Comisión</label>
+      <select
+        id="reserva-comision"
+        [formField]="reservaForm.id_comision"
+        (change)="onComisionChange()"
+      >
+        <option value="">Seleccioná una comisión</option>
+        @for (c of comisiones(); track c.id) {
+          <option [value]="c.id">#{{ c.id }} · {{ c.materiaNombre }} · {{ c.horario }}</option>
+        }
+      </select>
+      <app-field-error [field]="reservaForm.id_comision" />
+    }
 
     <label for="reserva-aula">Aula</label>
     <select id="reserva-aula" [formField]="reservaForm.id_aula">
@@ -53,7 +75,11 @@
     </select>
     <app-field-error [field]="reservaForm.bloqueHorario" />
     <p class="field-hint">
-      Bloques de 2 horas según el turno de la comisión. No se reserva los domingos.
+      @if (esTutoria()) {
+        Podés reservar un bloque de 2 horas en cualquier turno, de lunes a sábado.
+      } @else {
+        Bloques de 2 horas según el turno de la comisión. No se reserva los domingos.
+      }
     </p>
     <div class="dialog-actions">
       <button type="button" class="button secondary" (click)="cancelar()">Cancelar</button>

@@ -17,6 +17,7 @@ El sistema resuelve la asignación y reserva de aulas, y modela tres tipos de us
 - Dar de alta usuarios y asignar materias a los profesores.
 - Crear comisiones (materia + profesor + turno + cantidad de alumnos + período) y asignarles una **clase fija** semanal.
 - Realizar **reservas esporádicas** de aulas para una comisión, liberando temporalmente el aula de la clase fija en esa fecha cuando corresponde.
+- Reservar un aula para una **tutoría sin comisión** desde **Reservas → Nueva reserva → Tutoría** o desde un bloque libre del plano. El profesor elige una de sus materias, el aula, la fecha y el bloque. Las tutorías se pueden filtrar en Reservas y aparecen en la agenda de clases.
 - Consultar las **clases de una fecha**, mostrando el aula efectiva (fija o reservada) de cada comisión.
 - Consultar y depurar el **historial** de reservas.
 - Reportar y gestionar **avisos** sobre el estado de un aula (mantenimiento, problemas, etc.).
@@ -29,7 +30,8 @@ El sistema resuelve la asignación y reserva de aulas, y modela tres tipos de us
 - No se realizan reservas los domingos ni en fechas pasadas.
 - No se permiten superposiciones horarias en una misma aula, y las materias que requieren laboratorio solo pueden usar aulas de tipo laboratorio.
 - Si un profesor reserva otra aula en una fecha en la que su comisión tiene clase fija, el sistema pide confirmación y libera el aula fija **solo para esa fecha**. Al cancelar o mover la reserva, se verifica que la clase fija pueda restaurarse.
-- Un profesor no puede cambiar de rol mientras tenga comisiones vigentes.
+- Las tutorías pueden usar cualquier bloque de dos horas si el aula y el profesor están libres. Una tutoría nunca reemplaza una clase fija.
+- Un profesor no puede cambiar de rol mientras tenga comisiones vigentes o tutorías pendientes. Tampoco se le puede quitar una materia con tutorías pendientes.
 - Un profesor solo puede reportar avisos sobre aulas en las que dictó clase.
 
 ---
@@ -82,6 +84,8 @@ El sistema resuelve la asignación y reserva de aulas, y modela tres tipos de us
 2. Para una base nueva, hay dos opciones:
    - Ejecutar el script `gestion_aulas.sql` (en la raíz del repositorio), que crea las tablas: `usuario`, `aula`, `materia`, `profesor`, `profesor_materias`, `comision`, `clase_fija`, `clase_fija_liberada`, `reserva`, `mesa` y `aviso`.
    - O dejar que Hibernate cree/actualice las tablas automáticamente con `spring.jpa.hibernate.ddl-auto=update`.
+
+Si ya existe la tabla `reserva`, con `ddl-auto=update` Hibernate agrega las columnas opcionales `id_profesor_tutoria` e `id_materia_tutoria` al iniciar el backend. Las reservas por comisión conservan sus datos.
 
 ### 4.3. Configuración de la aplicación
 
@@ -214,7 +218,7 @@ Cada módulo funcional se divide en:
 | `Comisión` | Agrupa una materia, un profesor, la cantidad de alumnos, el turno y el período de cursada. | N:1 con `Profesor` y `Materia`, 1:1 opcional con `ClaseFija` |
 | `ClaseFija` | Horario semanal fijo de una comisión en un aula determinada. | 1:1 con `Comisión`, N:1 con `Aula` |
 | `ClaseFijaLiberada` | Registra que, en una fecha puntual, una clase fija fue liberada por una reserva esporádica. Es única por clase y fecha. | N:1 con `ClaseFija`, vinculada a la `Reserva` que la originó |
-| `Reserva` | Uso puntual de un aula por una comisión en una fecha y horario específicos. | N:1 con `Comisión` y `Aula` |
+| `Reserva` | Uso puntual de un aula en una fecha y horario específicos. | N:1 con `Aula` y con `Comisión` o, para una tutoría, con `Profesor` y `Materia` |
 | `Aviso` | Reporte sobre el estado de un aula realizado por un usuario. Puede indicar la mesa afectada y si el problema es de la mesa o de su computadora; sin mesa, es un problema general del aula. | N:1 con `Aula` y `Usuario`, N:1 opcional con `Mesa` |
 | `Mesa` | Mesa ubicada en una celda (fila, columna) del mapa de un aula. Se numera en orden de lectura, desde el frente. Solo en aulas de tipo `LABORATORIO` puede tener computadora. | N:1 con `Aula`, 1:N con `Aviso` |
 
@@ -288,7 +292,7 @@ Se define además una **jerarquía de roles** (`RoleHierarchy`) donde `ROLE_ADMI
 | `/api/clases?fecha=AAAA-MM-DD` | GET | Cualquier autenticado |
 | `/api/clases/semana` | GET | Cualquier autenticado |
 | `/api/reservas` | GET | ADMIN / PROFESOR |
-| `/api/reservas` | POST | PROFESOR (dueño de la comisión) |
+| `/api/reservas` | POST | PROFESOR con `id_comision` propio o `id_materia_tutoria` de una materia asignada. ADMIN para reservas por comisión. |
 | `/api/reservas/{id}` | GET / PUT / DELETE | ADMIN / PROFESOR (dueño) |
 | `/api/reservas/cancelar/{id}` | PUT | ADMIN / PROFESOR (dueño) |
 | `/api/avisos?idAula=` | GET | ADMIN / PROFESOR (`idAula` es opcional) |

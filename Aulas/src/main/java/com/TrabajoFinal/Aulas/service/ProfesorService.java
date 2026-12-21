@@ -63,6 +63,7 @@ public class ProfesorService {
                 throw new IllegalArgumentException(
                         "No se puede quitar una materia con comisiones vigentes.");
         }
+        agenda.validarMateriasTutorias(id, ids);
         p.setMaterias(new ArrayList<>(nuevas));
         return dto(profesores.save(p));
     }

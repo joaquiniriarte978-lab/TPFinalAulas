@@ -16,8 +16,13 @@
   @if (!editing()) {
     <section class="panel form-panel">
       <dl class="details">
-        <dt>Materia y comisión</dt>
-        <dd>{{ r.materiaNombre }} · #{{ r.id_comision }}</dd>
+        <dt>{{ r.id_comision === null ? 'Tutoría' : 'Materia y comisión' }}</dt>
+        <dd>
+          {{ r.materiaNombre }}
+          @if (r.id_comision !== null) {
+            · #{{ r.id_comision }}
+          }
+        </dd>
         <dt>Profesor</dt>
         <dd>{{ r.profesorNombre }}</dd>
         <dt>Aula</dt>

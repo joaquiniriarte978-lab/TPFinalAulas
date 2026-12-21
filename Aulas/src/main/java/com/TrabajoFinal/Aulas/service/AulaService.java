@@ -216,6 +216,7 @@ public class AulaService {
         for (Reserva r : reservaRepository.findByAulaId(idAula)) {
             if (r.getEstadoReserva() == EstadoReserva.RESERVADA
                     && !agenda.termino(r)
+                    && !r.esTutoria()
                     && r.getComision().getCantAlumnos() > nuevaCapacidad) {
                 throw new IllegalArgumentException(
                         "No se puede bajar la capacidad del aula: tiene reservas futuras de"
@@ -236,7 +237,7 @@ public class AulaService {
         for (Reserva r : reservaRepository.findByAulaId(idAula)) {
             if (r.getEstadoReserva() == EstadoReserva.RESERVADA
                     && !agenda.termino(r)
-                    && r.getComision().getMateria().isRequiereLaboratorio()) {
+                    && r.getMateria().isRequiereLaboratorio()) {
                 throw new IllegalArgumentException(
                         "No se puede cambiar el tipo del aula: tiene reservas futuras de materias"
                                 + " que requieren laboratorio.");

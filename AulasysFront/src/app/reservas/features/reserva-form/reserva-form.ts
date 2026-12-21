@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   disabled,
   FormField,
@@ -11,6 +11,7 @@ import {
 } from '@angular/forms/signals';
 import { ReservaClient } from '../../data-access/reserva-client';
 import { AulaClient } from '../../../aulas/data-access/aula-client';
+import { MateriaClient } from '../../../materias/data-access/materia-client';
 import { ComisionClient } from '../../../comisiones/data-access/comision-client';
 import {
   BLOQUES,
@@ -38,6 +39,8 @@ export default class ReservaForm {
   private readonly aulaClient = inject(AulaClient);
   private readonly comisionClient = inject(ComisionClient);
   private readonly router = inject(Router);
+  private readonly parametros = inject(ActivatedRoute).snapshot.queryParamMap;
+  private readonly materiaClient = inject(MateriaClient);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly notificationService = inject(NotificationService);
 
@@ -49,6 +52,14 @@ export default class ReservaForm {
   protected readonly submitting = signal(false);
 
   protected readonly aulas = toSignal(this.aulaClient.getAllAulas(), { initialValue: [] });
+  private readonly materias = toSignal(this.materiaClient.getAllMaterias(), { initialValue: [] });
+  protected readonly materiasTutoria = computed(() =>
+    this.materias().filter((m) =>
+      this.auth.isAdmin()
+        ? m.id === this.editingReserva()?.id_materia_tutoria
+        : this.auth.user()?.materiasIds?.includes(m.id),
+    ),
+  );
   protected readonly comisiones = toSignal(
     this.auth.isAdmin()
       ? this.comisionClient.getAllComisiones()
@@ -58,28 +69,30 @@ export default class ReservaForm {
 
   protected readonly formModel = linkedSignal(() => {
     const r = this.editingReserva();
-    return r
-      ? {
-          id_comision: String(r.id_comision),
-          id_aula: String(r.id_aula),
-          fecha: r.fecha,
-          bloqueHorario: (buscarBloquePorHoras(r.horaInicio, r.horaFin)?.codigo ?? '') as
-            | BloqueHorario
-            | '',
-        }
-      : {
-          id_comision: '',
-          id_aula: '',
-          fecha: new Date().toLocaleDateString('en-CA'),
-          bloqueHorario: '' as BloqueHorario | '',
-        };
+    const tutoria = r
+      ? r.id_comision === null
+      : !this.auth.isAdmin() && this.parametros.get('tipo') === 'tutoria';
+    const bloque = r
+      ? buscarBloquePorHoras(r.horaInicio, r.horaFin)
+      : BLOQUES.find((b) => b.codigo === this.parametros.get('bloque'));
+    return {
+      tipo: tutoria ? 'tutoria' : 'comision',
+      id_comision: String(r?.id_comision ?? ''),
+      id_materia_tutoria: String(r?.id_materia_tutoria ?? ''),
+      id_aula: String(r?.id_aula ?? this.parametros.get('aula') ?? ''),
+      fecha: r?.fecha ?? this.parametros.get('fecha') ?? new Date().toLocaleDateString('en-CA'),
+      bloqueHorario: (bloque?.codigo ?? '') as BloqueHorario | '',
+    };
   });
+
+  protected readonly esTutoria = computed(() => this.formModel().tipo === 'tutoria');
 
   protected readonly comisionSeleccionada = computed(() =>
     this.comisiones().find((c) => c.id === Number(this.formModel().id_comision)),
   );
 
   protected readonly bloques = computed(() => {
+    if (this.esTutoria()) return BLOQUES;
     const comision = this.comisionSeleccionada();
     return comision ? bloquesPorTurno(comision.horario) : [];
   });
@@ -87,6 +100,9 @@ export default class ReservaForm {
   protected readonly reservaForm = form(
     this.formModel,
     (path) => {
+      disabled(path.id_comision, () => this.esTutoria());
+      disabled(path.id_materia_tutoria, () => !this.esTutoria());
+      required(path.id_materia_tutoria, { message: 'Seleccioná una materia.' });
       validate(path.id_comision, ({ value }) =>
         Number(value()) > 0 ? undefined : { kind: 'required', message: 'Seleccioná una comisión.' },
       );
@@ -125,7 +141,8 @@ export default class ReservaForm {
 
     this.submitting.set(true);
     const payload = {
-      id_comision: Number(raw.id_comision),
+      id_comision: this.esTutoria() ? null : Number(raw.id_comision),
+      id_materia_tutoria: this.esTutoria() ? Number(raw.id_materia_tutoria) : null,
       id_aula: Number(raw.id_aula),
       fecha: raw.fecha,
       horaInicio: bloque.horaInicio,
@@ -159,9 +176,9 @@ export default class ReservaForm {
             'Mantener ambas aulas',
           );
           if (respuesta === true) {
-            this.enviar(true); 
+            this.enviar(true);
           } else if (respuesta === 'extra') {
-            this.enviar(false, true); 
+            this.enviar(false, true);
           }
 
         } else {

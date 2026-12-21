@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { ClaseClient } from '../../data-access/clase-client';
 import { MateriaClient } from '../../../materias/data-access/materia-client';
 import { AulaClient } from '../../../aulas/data-access/aula-client';
-import { Clase } from '../../data-access/clase';
+import { Clase, ORIGEN_CLASE } from '../../data-access/clase';
 import { AuthService } from '../../../auth/data-access/auth.service';
 import { ROUTE_COMMANDS } from '../../../app.route.segments';
 import { NotificationService } from '../../../shared/notification.service';
@@ -40,6 +40,7 @@ export default class ClaseList implements OnInit {
   private readonly materiaClient = inject(MateriaClient);
   private readonly aulaClient = inject(AulaClient);
   private readonly router = inject(Router);
+  protected readonly origenClase = ORIGEN_CLASE;
   protected readonly auth = inject(AuthService);
   private readonly notifications = inject(NotificationService);
 
@@ -118,7 +119,7 @@ export default class ClaseList implements OnInit {
   }
 
   toggleFavorita(clase: Clase) {
-    if (this.actualizandoFavorita() === clase.comisionId) return;
+    if (clase.comisionId === null || this.actualizandoFavorita() === clase.comisionId) return;
     const nuevoEstado = !clase.favorita;
     this.actualizandoFavorita.set(clase.comisionId);
     this.error.set('');

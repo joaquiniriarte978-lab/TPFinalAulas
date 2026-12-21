@@ -9,6 +9,8 @@ import java.util.Optional;
 public interface ProfesorRepository extends JpaRepository<Profesor,Integer> {
     List<Profesor> findByMateriasId (Integer idMateria);
 
+    Optional<Profesor> findByUsuarioEmail(String email);
+
     Optional<Profesor> findByUsuarioId(Integer usuarioId);
     boolean existsByMateriasId(Integer materiaId);
 }

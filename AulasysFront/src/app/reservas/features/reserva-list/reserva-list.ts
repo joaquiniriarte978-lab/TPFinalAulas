@@ -23,6 +23,7 @@ export default class ReservaList implements OnInit {
 
   protected readonly query = signal('');
   protected readonly fecha = signal('');
+  protected readonly tipo = signal('');
   protected readonly scope = signal('');
   protected readonly history = signal('RESERVADA');
 
@@ -30,6 +31,7 @@ export default class ReservaList implements OnInit {
     this.reservas().filter(
       (r) =>
         (!this.history() || r.estadoReserva === this.history()) &&
+        (!this.tipo() || (this.tipo() === 'tutoria') === (r.id_comision === null)) &&
         (!this.scope() || r.propia) &&
         (!this.fecha() || r.fecha === this.fecha()) &&
         `${r.aulaNombre} ${r.materiaNombre} ${r.profesorNombre}`

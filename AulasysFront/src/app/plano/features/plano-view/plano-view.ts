@@ -3,7 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AulaClient } from '../../../aulas/data-access/aula-client';
 import { Aula, TIPOS_AULA, TipoAula } from '../../../aulas/data-access/aula';
 import { ClaseClient } from '../../../clases/data-access/clase-client';
-import { Clase } from '../../../clases/data-access/clase';
+import { Clase, ORIGEN_CLASE } from '../../../clases/data-access/clase';
 import { ReservaClient } from '../../../reservas/data-access/reserva-client';
 import { ComisionClient } from '../../../comisiones/data-access/comision-client';
 import {
@@ -73,6 +73,7 @@ function esLaboratorio(tipo: TipoAula): boolean {
   templateUrl: './plano-view.html',
 })
 export default class PlanoView implements OnInit {
+  protected readonly origenClase = ORIGEN_CLASE;
   protected readonly auth = inject(AuthService);
   private readonly aulaClient = inject(AulaClient);
   private readonly claseClient = inject(ClaseClient);
@@ -360,7 +361,7 @@ export default class PlanoView implements OnInit {
     if (!aula) return 'sin-vincular';
     const clase = this.claseActivaDe(aula.id);
     if (!clase) return 'libre';
-    return clase.origen === 'RESERVA' ? 'ocupada-reserva' : 'ocupada-fija';
+    return clase.origen !== 'CLASE_FIJA' ? 'ocupada-reserva' : 'ocupada-fija';
   }
 
   coincideFiltro(espacio: EspacioPlano): boolean {
@@ -485,6 +486,12 @@ export default class PlanoView implements OnInit {
     });
   }
 
+  reservarTutoria(aula: number) {
+    this.router.navigate(ROUTE_COMMANDS.nuevaReserva, {
+      queryParams: { tipo: 'tutoria', aula, fecha: this.fecha(), bloque: this.bloqueCodigo() },
+    });
+  }
+
   reservarDesdePlano(liberar = false, mantener = false) {
     if (this.submitting()) return;
     const aula = this.aulaSeleccionada();
@@ -502,6 +509,7 @@ export default class PlanoView implements OnInit {
     this.reservaClient
       .addReserva({
         id_comision: idComision,
+        id_materia_tutoria: null,
         id_aula: aula.id,
         fecha: this.fecha(),
         horaInicio: bloque.horaInicio,

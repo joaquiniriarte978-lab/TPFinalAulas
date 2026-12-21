@@ -35,6 +35,14 @@
       </select>
     </label>
     <label>
+      Tipo
+      <select #tipoSelect [value]="tipo()" (change)="tipo.set(tipoSelect.value)">
+        <option value="">Todos</option>
+        <option value="comision">Comisiones</option>
+        <option value="tutoria">Tutorías</option>
+      </select>
+    </label>
+    <label>
       Mostrar
       <select #scopeSelect [value]="scope()" (change)="scope.set(scopeSelect.value)">
         <option value="">Todas las disponibles</option>
@@ -73,7 +81,9 @@
         <tbody>
           @for (r of filtered(); track r.id) {
             <tr>
-              <td data-label="Materia">{{ r.materiaNombre }} · #{{ r.id_comision }}</td>
+              <td data-label="Materia">
+                {{ r.materiaNombre }} · {{ r.id_comision === null ? 'Tutoría' : '#' + r.id_comision }}
+              </td>
               <td data-label="Aula">{{ r.aulaNombre }}</td>
               <td data-label="Fecha y horario">
                 {{ r.fecha }}<br />{{ r.horaInicio.slice(0, 5) }}–{{ r.horaFin.slice(0, 5) }}

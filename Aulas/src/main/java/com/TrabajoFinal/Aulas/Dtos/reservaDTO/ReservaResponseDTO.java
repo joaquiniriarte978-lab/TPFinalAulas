@@ -9,6 +9,7 @@ import java.time.LocalTime;
 public class ReservaResponseDTO {
     private Integer id;
     private Integer id_comision;
+    private Integer id_materia_tutoria;
     private Integer id_aula;
     private LocalDate fecha;
     private LocalTime horaInicio;
